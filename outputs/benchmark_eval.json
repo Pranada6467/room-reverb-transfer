@@ -1,0 +1,1291 @@
+{
+  "method": [
+    "Each room uses the same dry VCTK utterance (src_01) and seed 42. T60 targets are approximate labels from the benchmark manifest. MAE and MAPE compare broadband estimates with those labels.",
+    "The original measured impulses and paired clean benchmark utterances are unavailable. RIR diagnostics describe the synthesized impulse. Speech metrics compare the processed and dry source over their common duration and do not measure room similarity.",
+    "Schroeder T60 extrapolates a \u22125 to \u221225 dB decay fit, excluding the direct spike when it skips \u22125 dB. DRR uses the first 2.5 ms as direct energy. C50 splits at 50 ms. Ratios are capped at \u00b1120 dB.",
+    "LSD is mean frame-wise RMS log-magnitude difference over 100 Hz\u20138 kHz (32 ms Hann, 16 ms hop, 80 dB floor, dry frames within 40 dB of peak RMS). Envelope correlation and modulation depth (RMS envelope SD / mean, processed divided by dry) include pauses. RMS change excludes the extra tail. Peaks and clip counts cover the entire saved file.",
+    "STOI skipped because pystoi is unavailable. A dash marks an unavailable measurement."
+  ],
+  "control_min_drr_db": 10,
+  "groups": {
+    "dialogue": "Primary Target: Subtle / Natural Dialogue Rooms",
+    "control": "Negative Control",
+    "stress": "Secondary Stress Tests: Large / Cavernous Rooms"
+  },
+  "summary": {
+    "dialogue": {
+      "dev": {
+        "n": 4,
+        "t60_mae_s": 0.021583360891402496,
+        "t60_mape_pct": 7.651144876271457,
+        "mean_rir_drr_db": 6.829960768585531,
+        "mean_rir_c50_db": 18.000269237387407,
+        "mean_lsd_db": 6.4929116388745705,
+        "mean_envelope_correlation": 0.9540206609335118,
+        "mean_modulation_depth_ratio": 0.94021398416743,
+        "mean_stoi": null,
+        "clipped_cases": 0,
+        "rate_mismatches": 0
+      },
+      "held_out": {
+        "n": 4,
+        "t60_mae_s": 0.14917382939397594,
+        "t60_mape_pct": 22.931363907713564,
+        "mean_rir_drr_db": 5.648648443793562,
+        "mean_rir_c50_db": 13.939782367228288,
+        "mean_lsd_db": 7.194717883789332,
+        "mean_envelope_correlation": 0.9529863735668954,
+        "mean_modulation_depth_ratio": 0.8972561359561625,
+        "mean_stoi": null,
+        "clipped_cases": 0,
+        "rate_mismatches": 0
+      }
+    },
+    "control": {
+      "dev": {
+        "n": 1,
+        "t60_mae_s": 0.010428097955787877,
+        "t60_mape_pct": 17.380163259646462,
+        "mean_rir_drr_db": 25.281610423724132,
+        "mean_rir_c50_db": 64.23851192135552,
+        "mean_lsd_db": 0.7065286572184376,
+        "mean_envelope_correlation": 0.9994379664964648,
+        "mean_modulation_depth_ratio": 1.0042548134706906,
+        "mean_stoi": null,
+        "clipped_cases": 0,
+        "rate_mismatches": 0
+      }
+    },
+    "stress": {
+      "dev": {
+        "n": 2,
+        "t60_mae_s": 0.11476104103715667,
+        "t60_mape_pct": 7.011007442084443,
+        "mean_rir_drr_db": -0.9371154982229606,
+        "mean_rir_c50_db": 2.767178314224626,
+        "mean_lsd_db": 12.73300039505233,
+        "mean_envelope_correlation": 0.7711885890348877,
+        "mean_modulation_depth_ratio": 0.6091651165378866,
+        "mean_stoi": null,
+        "clipped_cases": 0,
+        "rate_mismatches": 0
+      },
+      "held_out": {
+        "n": 4,
+        "t60_mae_s": 0.32063251444016383,
+        "t60_mape_pct": 21.840281250617878,
+        "mean_rir_drr_db": -0.2666460011172949,
+        "mean_rir_c50_db": 4.578827819992986,
+        "mean_lsd_db": 11.82019027951901,
+        "mean_envelope_correlation": 0.7527300869283815,
+        "mean_modulation_depth_ratio": 0.6530718898504051,
+        "mean_stoi": null,
+        "clipped_cases": 0,
+        "rate_mismatches": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "reference_id": "bench_01",
+      "room_category": "small_tight",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.1415938330173958,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.441291666666666,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -22.838928593313362,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 9.872479166666666,
+          "peak_dbfs": -2.00786153697734,
+          "rms_dbfs": -19.18214560186837,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 7.401719415156549e-08,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.11327785569112664,
+        "fit_excludes_direct": true,
+        "c50_db": 32.527284216376,
+        "drr_db": 9.686664057608771
+      },
+      "rt60_bands": {
+        "125": 0.12439864714576257,
+        "250": 0.12740546661020294,
+        "500": 0.12730524099269794,
+        "1000": 0.14563458070041135,
+        "2000": 0.12343282237775782,
+        "4000": 0.1165092346916308,
+        "8000": 0.10354153634486295,
+        "16000": 0.10434781511951516
+      },
+      "rt60_broadband": 0.1253690316852279,
+      "drr_db": 9.686664057608787,
+      "early_to_late_db": 17.737008540865826,
+      "mixing_time_ms": 22.51623739415003,
+      "wet_eq_db": {
+        "125": -0.04484090218064132,
+        "250": 0.09298463735110012,
+        "500": 0.08844317114677863,
+        "1000": 0.8646877611782515,
+        "2000": -0.08981977947690821,
+        "4000": -0.4229468481957354,
+        "8000": -1.1038855658135631,
+        "16000": -1.0591225141618752
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.8827868665986106,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 4.093845923373644,
+        "envelope_correlation": 0.9732785553387351,
+        "modulation_depth_ratio": 1.005243461136745,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "dev",
+      "reference_t60_s": 0.15,
+      "t60_abs_error_s": 0.0246309683147721,
+      "t60_abs_relative_error_pct": 16.4206455431814
+    },
+    {
+      "reference_id": "bench_02",
+      "room_category": "small_tight",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.12997949999407865,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 6.844895833333333,
+          "peak_dbfs": -2.09210487202675,
+          "rms_dbfs": -19.00026222608268,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.051208333333333,
+          "peak_dbfs": -2.77563498298377,
+          "rms_dbfs": -19.260066135158695,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -1.2141225980144554e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.2662890581784197,
+        "fit_excludes_direct": true,
+        "c50_db": 17.394669907538017,
+        "drr_db": 7.367375715248702
+      },
+      "rt60_bands": {
+        "125": 0.2624237741542564,
+        "250": 0.2702962395754795,
+        "500": 0.26853876403763705,
+        "1000": 0.3010467589965215,
+        "2000": 0.2820055200494495,
+        "4000": 0.26935145807075395,
+        "8000": 0.2713794598470132,
+        "16000": 0.26067862401679126
+      },
+      "rt60_broadband": 0.27567848906010173,
+      "drr_db": 7.3673757152487065,
+      "early_to_late_db": 12.612434209006146,
+      "mixing_time_ms": 29.129853518644474,
+      "wet_eq_db": {
+        "125": -0.28435309374025364,
+        "250": -0.11378103466569779,
+        "500": -0.15142536314498084,
+        "1000": 0.5080035447948302,
+        "2000": 0.13094681208387662,
+        "4000": -0.1339872987174496,
+        "8000": -0.09070067719314809,
+        "16000": -0.3228576587885907
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9137194197935147,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 5.915786752951647,
+        "envelope_correlation": 0.9489995878590642,
+        "modulation_depth_ratio": 0.9734537115937577,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "dev",
+      "reference_t60_s": 0.29,
+      "t60_abs_error_s": 0.014321510939898252,
+      "t60_abs_relative_error_pct": 4.9384520482407765
+    },
+    {
+      "reference_id": "bench_03",
+      "room_category": "small_tight",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.12964654099778272,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 6.574520833333334,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -19.84514466265461,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 9.794895833333333,
+          "peak_dbfs": -1.1015674625013623,
+          "rms_dbfs": -19.20905442567239,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -0.06117271565872784,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.06864977106980362,
+        "fit_excludes_direct": true,
+        "c50_db": 64.23851192135552,
+        "drr_db": 25.281610423724132
+      },
+      "rt60_bands": {
+        "125": 0.07817504161844228,
+        "250": 0.06801417900117582,
+        "500": 0.06753864537789558,
+        "1000": 0.07645598434303258,
+        "2000": 0.0677035768858627,
+        "4000": 0.07315261902571304,
+        "8000": 0.06709641025930768,
+        "16000": 0.06735955772153468
+      },
+      "rt60_broadband": 0.07042809795578787,
+      "drr_db": 25.28161042372413,
+      "early_to_late_db": 37.94917822826785,
+      "mixing_time_ms": 20.098836310054665,
+      "wet_eq_db": {
+        "125": 0.6022278466591378,
+        "250": -0.20126232951683504,
+        "500": -0.24175150811459128,
+        "1000": 0.47391323087257714,
+        "2000": -0.22767625956519344,
+        "4000": 0.2190335856969935,
+        "8000": -0.27966215205702527,
+        "16000": -0.2570738189871348
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.8891654615626102,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 0.7065286572184376,
+        "envelope_correlation": 0.9994379664964648,
+        "modulation_depth_ratio": 1.0042548134706906,
+        "stoi": null
+      },
+      "minimal_reverb": true,
+      "group": "control",
+      "split": "dev",
+      "reference_t60_s": 0.06,
+      "t60_abs_error_s": 0.010428097955787877,
+      "t60_abs_relative_error_pct": 17.380163259646462
+    },
+    {
+      "reference_id": "bench_05",
+      "room_category": "small_reflective_tiled",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.1769209999765735,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.724854166666667,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -19.515344505355824,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.381020833333332,
+          "peak_dbfs": -1.6704712209614894,
+          "rms_dbfs": -19.400278825971498,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 9.603865542828771e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.5573726162762628,
+        "fit_excludes_direct": true,
+        "c50_db": 9.605713295278338,
+        "drr_db": 4.307183655862495
+      },
+      "rt60_bands": {
+        "125": 0.5106792273647706,
+        "250": 0.5215268920322104,
+        "500": 0.5611432623010475,
+        "1000": 0.552016548451575,
+        "2000": 0.5373364898082882,
+        "4000": 0.5389286988397824,
+        "8000": 0.5878448248866218,
+        "16000": 0.5500846311197782
+      },
+      "rt60_broadband": 0.5454726236456787,
+      "drr_db": 4.3071836558625085,
+      "early_to_late_db": 8.501914610316609,
+      "mixing_time_ms": 41.00079544040986,
+      "wet_eq_db": {
+        "125": -0.38035766177405406,
+        "250": -0.25906058432759205,
+        "500": 0.16344940886089843,
+        "1000": 0.06881890039015569,
+        "2000": -0.08672391619113877,
+        "4000": -0.06964950907439403,
+        "8000": 0.43171432389036357,
+        "16000": 0.04858721596436357
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9303686935117766,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 8.281682925056312,
+        "envelope_correlation": 0.9486683188510746,
+        "modulation_depth_ratio": 0.8787674571144359,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "dev",
+      "reference_t60_s": 0.51,
+      "t60_abs_error_s": 0.035472623645678714,
+      "t60_abs_relative_error_pct": 6.955416401113473
+    },
+    {
+      "reference_id": "bench_12",
+      "room_category": "medium_room",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.1649379169975873,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.386666666666667,
+          "peak_dbfs": -2.3290307692104735,
+          "rms_dbfs": -19.000264716612904,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.355,
+          "peak_dbfs": -1.1274847154016387,
+          "rms_dbfs": -20.115087449563763,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -0.7257071449196353,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.4640158187527486,
+        "fit_excludes_direct": true,
+        "c50_db": 12.473409530357277,
+        "drr_db": 5.958619645622157
+      },
+      "rt60_bands": {
+        "125": 0.52323490839942,
+        "250": 0.5064346487668742,
+        "500": 0.49917669303814943,
+        "1000": 0.5170066256313288,
+        "2000": 0.5652104853645225,
+        "4000": 0.49250978673151763,
+        "8000": 0.43546800123438756,
+        "16000": 0.41138618381241765
+      },
+      "rt60_broadband": 0.5080916593347391,
+      "drr_db": 5.958619645622175,
+      "early_to_late_db": 11.100051303326596,
+      "mixing_time_ms": 39.356033010728524,
+      "wet_eq_db": {
+        "125": 0.16948005632222315,
+        "250": -0.018850673742614246,
+        "500": -0.1021528253774832,
+        "1000": 0.10037595122477655,
+        "2000": 0.6147977928073615,
+        "4000": -0.1797455546914657,
+        "8000": -0.8900882797900931,
+        "16000": -1.218381755990743
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9141597839632474,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 7.680330954116679,
+        "envelope_correlation": 0.9451361816851734,
+        "modulation_depth_ratio": 0.9033913068247815,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "dev",
+      "reference_t60_s": 0.52,
+      "t60_abs_error_s": 0.01190834066526092,
+      "t60_abs_relative_error_pct": 2.2900655125501768
+    },
+    {
+      "reference_id": "bench_14",
+      "room_category": "large_hall",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 1.8301472089951858,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 8.943770833333334,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -21.253661322277537,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 11.2561875,
+          "peak_dbfs": -3.585409630445478,
+          "rms_dbfs": -19.75069169548678,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 5.1470333772840604e-08,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.9906914680676353,
+        "fit_excludes_direct": false,
+        "c50_db": 5.618609261970277,
+        "drr_db": 1.4036622840368858
+      },
+      "rt60_bands": {
+        "125": 1.2012990906235144,
+        "250": 1.2054611931470585,
+        "500": 1.3488635429828537,
+        "1000": 1.2633732026479494,
+        "2000": 1.060383574367008,
+        "4000": 1.080345085717313,
+        "8000": 0.8777689987490109,
+        "16000": 0.8857405870556316
+      },
+      "rt60_broadband": 1.1718591441826312,
+      "drr_db": 1.4036622840369037,
+      "early_to_late_db": 5.618609261970277,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": 0.1431848684349275,
+        "250": 0.16314414962048332,
+        "500": 0.8117809438794004,
+        "1000": 0.4339268257811074,
+        "2000": -0.576851770090082,
+        "4000": -0.4692278243725181,
+        "8000": -1.6675437900078733,
+        "16000": -1.6153721461801656
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.8036020551168155,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 11.096149504665808,
+        "envelope_correlation": 0.829418374913488,
+        "modulation_depth_ratio": 0.6826927545074888,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "dev",
+      "reference_t60_s": 1.29,
+      "t60_abs_error_s": 0.11814085581736888,
+      "t60_abs_relative_error_pct": 9.158205877315417
+    },
+    {
+      "reference_id": "bench_18",
+      "room_category": "very_large_cavernous",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.8378388749842998,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 9.403083333333333,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -20.076660176909094,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 12.671645833333333,
+          "peak_dbfs": -3.9019180428409213,
+          "rms_dbfs": -20.25333257771721,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -3.367471599347027e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 2.1727174693358484,
+        "fit_excludes_direct": false,
+        "c50_db": -0.08425263352102494,
+        "drr_db": -3.277893280482807
+      },
+      "rt60_bands": {
+        "125": 2.36579419700982,
+        "250": 2.429094832387332,
+        "500": 2.5796950060906076,
+        "1000": 2.4063313888126725,
+        "2000": 2.3964310637012165,
+        "4000": 2.221233046671205,
+        "8000": 2.172611955683284,
+        "16000": 2.0697531825964153
+      },
+      "rt60_broadband": 2.4013812262569445,
+      "drr_db": -3.2778932804828345,
+      "early_to_late_db": -0.08425263352102494,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": -0.0861595049913964,
+        "250": 0.06621744165579557,
+        "500": 0.4133442161176174,
+        "1000": 0.011883534755453784,
+        "2000": -0.011908056544521444,
+        "4000": -0.45001475483400444,
+        "8000": -0.5777357283920628,
+        "16000": -0.8576228669001124
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.8968819250585399,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 14.36985128543885,
+        "envelope_correlation": 0.7129588031562876,
+        "modulation_depth_ratio": 0.5356374785682845,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "dev",
+      "reference_t60_s": 2.29,
+      "t60_abs_error_s": 0.11138122625694447,
+      "t60_abs_relative_error_pct": 4.86380900685347
+    },
+    {
+      "reference_id": "bench_04",
+      "room_category": "small_tight",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.16546645801281556,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 8.000020833333334,
+          "peak_dbfs": -2.398277456825635,
+          "rms_dbfs": -19.000266774417124,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.104229166666666,
+          "peak_dbfs": -1.2108825123351754,
+          "rms_dbfs": -19.282913794158123,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 1.2935808406666638e-06,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.32080044395092394,
+        "fit_excludes_direct": true,
+        "c50_db": 14.755677777222482,
+        "drr_db": 5.890056623135197
+      },
+      "rt60_bands": {
+        "125": 0.3190552305199857,
+        "250": 0.32599531054056985,
+        "500": 0.3392084205943321,
+        "1000": 0.3471473834289862,
+        "2000": 0.338652482631194,
+        "4000": 0.3352413420604984,
+        "8000": 0.3112397219524579,
+        "16000": 0.31282822684347705
+      },
+      "rt60_broadband": 0.33893045161276303,
+      "drr_db": 5.8900566231352,
+      "early_to_late_db": 11.178751210714907,
+      "mixing_time_ms": 31.912939870961573,
+      "wet_eq_db": {
+        "125": -0.34873231151128087,
+        "250": -0.2245522077922823,
+        "500": 0.004730883423747084,
+        "1000": 0.13823613629041492,
+        "2000": -0.004734764982529117,
+        "4000": -0.06315675890969363,
+        "8000": -0.49185226944300914,
+        "16000": -0.4624742751707873
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9415364082509592,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 6.675085808146093,
+        "envelope_correlation": 0.9570353597889286,
+        "modulation_depth_ratio": 0.943702542920188,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "held_out",
+      "reference_t60_s": 0.35,
+      "t60_abs_error_s": 0.01106954838723695,
+      "t60_abs_relative_error_pct": 3.1627281106391285
+    },
+    {
+      "reference_id": "bench_06",
+      "room_category": "small_reflective_tiled",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.5133439579803962,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 8.65,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -22.487041913615336,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.868791666666667,
+          "peak_dbfs": -2.8184308115695034,
+          "rms_dbfs": -19.599442685800497,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 1.4924364499790954e-06,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.9357924430142385,
+        "fit_excludes_direct": false,
+        "c50_db": 6.1408367160486135,
+        "drr_db": 1.917758408830286
+      },
+      "rt60_bands": {
+        "125": 0.8744492113379764,
+        "250": 1.0106177935644247,
+        "500": 1.0119839168337372,
+        "1000": 0.8942092111836002,
+        "2000": 0.8335513026389803,
+        "4000": 0.8183675352553312,
+        "8000": 0.8035305267111363,
+        "16000": 0.9879971812287781
+      },
+      "rt60_broadband": 0.8638802569112902,
+      "drr_db": 1.9177584088303261,
+      "early_to_late_db": 6.1408367160486135,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": 0.07017296227641232,
+        "250": 0.905336911826013,
+        "500": 0.9131324142443427,
+        "1000": 0.1991242153813659,
+        "2000": -0.20624143045264384,
+        "4000": -0.31232975554354003,
+        "8000": -0.4179140769148301,
+        "16000": 0.7747022903074532
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.8823826121504901,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 9.787478846651016,
+        "envelope_correlation": 0.9070763896393612,
+        "modulation_depth_ratio": 0.7636746874425133,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "held_out",
+      "reference_t60_s": 1.06,
+      "t60_abs_error_s": 0.19611974308870983,
+      "t60_abs_relative_error_pct": 18.501862555538665
+    },
+    {
+      "reference_id": "bench_07",
+      "room_category": "small_reflective_tiled",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.2031372920027934,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.924645833333333,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -20.12530710110772,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.215229166666667,
+          "peak_dbfs": -1.9416468839963148,
+          "rms_dbfs": -19.330364232739413,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -4.809275928607804e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.38715523481260017,
+        "fit_excludes_direct": true,
+        "c50_db": 12.927356317519063,
+        "drr_db": 5.488446435011152
+      },
+      "rt60_bands": {
+        "125": 0.39329876558889165,
+        "250": 0.41937040105129864,
+        "500": 0.4312346287068492,
+        "1000": 0.4436800609879649,
+        "2000": 0.42818102559745225,
+        "4000": 0.40289318935402,
+        "8000": 0.37246462063116964,
+        "16000": 0.37271631173153075
+      },
+      "rt60_broadband": 0.4297078271521507,
+      "drr_db": 5.488446435011124,
+      "early_to_late_db": 10.60968944069597,
+      "mixing_time_ms": 35.90714439469463,
+      "wet_eq_db": {
+        "125": -0.5109215915605715,
+        "250": -0.14052406309435492,
+        "500": 0.0204679077032643,
+        "1000": 0.1846546547189519,
+        "2000": -0.02054076212741077,
+        "4000": -0.3718345529843448,
+        "8000": -0.8250106463671748,
+        "16000": -0.8211123875646186
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9244474942950309,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 7.445132995442518,
+        "envelope_correlation": 0.9655580910808451,
+        "modulation_depth_ratio": 0.8791166601592079,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "held_out",
+      "reference_t60_s": 0.5,
+      "t60_abs_error_s": 0.07029217284784928,
+      "t60_abs_relative_error_pct": 14.058434569569854
+    },
+    {
+      "reference_id": "bench_08",
+      "room_category": "small_reflective_tiled",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.15699216700159013,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.073791666666667,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -22.020035132030387,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.0025625,
+          "peak_dbfs": -1.1051791842227865,
+          "rms_dbfs": -19.656847187015718,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -0.41785109678573207,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.22156541833205667,
+        "fit_excludes_direct": true,
+        "c50_db": 21.93525865812299,
+        "drr_db": 9.29833230819761
+      },
+      "rt60_bands": {
+        "125": 0.23935815233109034,
+        "250": 0.22729831006447165,
+        "500": 0.2587578277013067,
+        "1000": 0.2579907413829499,
+        "2000": 0.2435815521128347,
+        "4000": 0.22489835192112514,
+        "8000": 0.22825265441549594,
+        "16000": 0.1938807530271575
+      },
+      "rt60_broadband": 0.2507861467478923,
+      "drr_db": 9.298332308197592,
+      "early_to_late_db": 16.04013835264845,
+      "mixing_time_ms": 28.03459045690726,
+      "wet_eq_db": {
+        "125": -0.26914685214053435,
+        "250": -0.5674827957583929,
+        "500": 0.18057939788014274,
+        "1000": 0.16344654052522223,
+        "2000": -0.16821113364139426,
+        "4000": -0.6287382717548756,
+        "8000": -0.543304076202597,
+        "16000": -1.4851522634340348
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9058020648703823,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 4.8711738849177,
+        "envelope_correlation": 0.9822756537584468,
+        "modulation_depth_ratio": 1.0025306533027407,
+        "stoi": null
+      },
+      "group": "dialogue",
+      "split": "held_out",
+      "reference_t60_s": 0.57,
+      "t60_abs_error_s": 0.31921385325210766,
+      "t60_abs_relative_error_pct": 56.002430395106614
+    },
+    {
+      "reference_id": "bench_15",
+      "room_category": "large_hall",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.5363757500017527,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.45,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -23.3106047674173,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 11.4860625,
+          "peak_dbfs": -3.5946267049072613,
+          "rms_dbfs": -19.83772262640509,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 1.300713254437369e-06,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 1.384685441615878,
+        "fit_excludes_direct": false,
+        "c50_db": 2.9107065304741098,
+        "drr_db": -0.7072982739255054
+      },
+      "rt60_bands": {
+        "125": 1.4008692042000597,
+        "250": 1.3889566443207522,
+        "500": 1.4479873179230476,
+        "1000": 1.5487587103932838,
+        "2000": 1.5334586144432327,
+        "4000": 1.4192905154496447,
+        "8000": 1.3622051506061474,
+        "16000": 1.3339906151152305
+      },
+      "rt60_broadband": 1.49072296618314,
+      "drr_db": -0.7072982739255125,
+      "early_to_late_db": 2.9107065304741098,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": -0.35875965230373263,
+        "250": -0.4080424289296752,
+        "500": -0.1678528296123771,
+        "1000": 0.22040088845359862,
+        "2000": 0.16310822792159274,
+        "4000": -0.28336899356963025,
+        "8000": -0.5202727276406127,
+        "16000": -0.6410546289520811
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9007609073547422,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 12.751579434423359,
+        "envelope_correlation": 0.8397518921257153,
+        "modulation_depth_ratio": 0.6627802579458527,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "held_out",
+      "reference_t60_s": 1.56,
+      "t60_abs_error_s": 0.06927703381686001,
+      "t60_abs_relative_error_pct": 4.44083550108077
+    },
+    {
+      "reference_id": "bench_16",
+      "room_category": "large_hall",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.14175999999861233,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 7.2249791666666665,
+          "peak_dbfs": -2.2366378193367025,
+          "rms_dbfs": -19.000265065797926,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 10.120583333333334,
+          "peak_dbfs": -1.128993913820473,
+          "rms_dbfs": -20.14067065297735,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": -0.8507323560814761,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 0.30548289268078205,
+        "fit_excludes_direct": true,
+        "c50_db": 16.88391375554285,
+        "drr_db": 8.198503541455397
+      },
+      "rt60_bands": {
+        "125": 0.3613701617037215,
+        "250": 0.3433584167519108,
+        "500": 0.3569328574036784,
+        "1000": 0.3482107108923829,
+        "2000": 0.3227682763135364,
+        "4000": 0.29670368416897175,
+        "8000": 0.2918761103303099,
+        "16000": 0.2983706351332951
+      },
+      "rt60_broadband": 0.33548949360295965,
+      "drr_db": 8.198503541455366,
+      "early_to_late_db": 13.203139136155784,
+      "mixing_time_ms": 31.761537718530224,
+      "wet_eq_db": {
+        "125": 0.42883920456811,
+        "250": 0.13379096824420225,
+        "500": 0.3575405111505147,
+        "1000": 0.21477197553795907,
+        "2000": -0.22307519326164787,
+        "4000": -0.7089789837193632,
+        "8000": -0.8036458151583921,
+        "16000": -0.676648122150349
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.87562291566378,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 5.662488819472183,
+        "envelope_correlation": 0.9717118177386481,
+        "modulation_depth_ratio": 0.9749252660482145,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "held_out",
+      "reference_t60_s": 1.07,
+      "t60_abs_error_s": 0.7345105063970404,
+      "t60_abs_relative_error_pct": 68.64584171934956
+    },
+    {
+      "reference_id": "bench_19",
+      "room_category": "very_large_cavernous",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 0.7713505419960711,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 9.562145833333334,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -19.968412588014345,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 13.071125,
+          "peak_dbfs": -4.326264824314073,
+          "rms_dbfs": -20.379877844732302,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 1.1066414629112842e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 2.381578801143343,
+        "fit_excludes_direct": false,
+        "c50_db": -0.7195540642272092,
+        "drr_db": -4.162169060764219
+      },
+      "rt60_bands": {
+        "125": 2.838674172518635,
+        "250": 2.8131634651446507,
+        "500": 2.9270650616613807,
+        "1000": 2.8955627615928443,
+        "2000": 2.7953346277830993,
+        "4000": 2.5985568322089785,
+        "8000": 2.0429622054608307,
+        "16000": 1.9935738213177336
+      },
+      "rt60_broadband": 2.845448694687972,
+      "drr_db": -4.162169060764187,
+      "early_to_late_db": -0.7195540642272092,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": -0.01375561281006753,
+        "250": -0.06585112343701588,
+        "500": 0.1631945872074005,
+        "1000": 0.10075040300720303,
+        "2000": -0.10254067769958305,
+        "4000": -0.5237822195584714,
+        "8000": -1.9119746092791223,
+        "16000": -2.0531965526569276
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9166070141637408,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 14.69061328489018,
+        "envelope_correlation": 0.6246835986753172,
+        "modulation_depth_ratio": 0.4951048793718988,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "held_out",
+      "reference_t60_s": 2.89,
+      "t60_abs_error_s": 0.04455130531202833,
+      "t60_abs_relative_error_pct": 1.5415676578556516
+    },
+    {
+      "reference_id": "bench_20",
+      "room_category": "very_large_cavernous",
+      "source_id": "src_01",
+      "dryness_tier": "primary_dry",
+      "seed": 42,
+      "processing_time_s": 1.0306842499994673,
+      "sample_rate": 48000,
+      "audio_stats": {
+        "reference": {
+          "sample_rate": 48000,
+          "duration_s": 9.486395833333333,
+          "peak_dbfs": -1.5002633770788845,
+          "rms_dbfs": -21.597442133575832,
+          "clipped_samples": 0
+        },
+        "source": {
+          "sample_rate": 48000,
+          "duration_s": 9.7,
+          "peak_dbfs": -1.3293101672983227,
+          "rms_dbfs": -19.10560083585572,
+          "clipped_samples": 0
+        },
+        "output": {
+          "sample_rate": 48000,
+          "duration_s": 13.3066875,
+          "peak_dbfs": -4.589755464566493,
+          "rms_dbfs": -20.45244636785913,
+          "clipped_samples": 0
+        },
+        "sample_rate_matches": true,
+        "zero_clipping": true,
+        "rms_delta_db": 3.556577965468932e-07,
+        "truncated": false
+      },
+      "rir": {
+        "schroeder_t60_s": 2.403587098347812,
+        "fit_excludes_direct": false,
+        "c50_db": -0.7597549418178079,
+        "drr_db": -4.395620211234852
+      },
+      "rt60_bands": {
+        "125": 2.9758087877652737,
+        "250": 3.131894886085958,
+        "500": 3.076315046326127,
+        "1000": 2.9963720924903168,
+        "2000": 2.955245483040231,
+        "4000": 2.1760211360763164,
+        "8000": 1.9205413473336512,
+        "16000": 1.9205413473336512
+      },
+      "rt60_broadband": 2.9758087877652737,
+      "drr_db": -4.395620211234814,
+      "early_to_late_db": -0.7597549418178079,
+      "mixing_time_ms": 50.0,
+      "wet_eq_db": {
+        "125": 0.0,
+        "250": 0.295015859489779,
+        "500": 0.19168571771706402,
+        "1000": 0.03973984791707072,
+        "2000": -0.0400154107736128,
+        "4000": -1.806357033805843,
+        "8000": -2.527075217098183,
+        "16000": -2.527075217098183
+      },
+      "mode_used": "hybrid_wpe",
+      "confidence": 0.9210788011651267,
+      "warnings": [],
+      "speech": {
+        "lsd_db": 14.17607957929032,
+        "envelope_correlation": 0.5747730391738453,
+        "modulation_depth_ratio": 0.47947715603565416,
+        "stoi": null
+      },
+      "group": "stress",
+      "split": "held_out",
+      "reference_t60_s": 3.41,
+      "t60_abs_error_s": 0.43419121223472645,
+      "t60_abs_relative_error_pct": 12.732880124185526
+    }
+  ]
+}

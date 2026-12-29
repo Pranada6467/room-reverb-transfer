@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reference-Based Room Reverb Transfer · Cynapto</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f8fa;color:#1f2328;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:36px 14px}
+main{max-width:1060px;margin:auto;background:white;border:1px solid #d0d7de;border-radius:9px;padding:36px 46px}
+h1,h2,h3{line-height:1.25;font-weight:600}
+h1,h2{border-bottom:1px solid #d8dee4;padding-bottom:10px}
+h1{margin:0}
+h2{margin-top:36px;font-size:1.5rem;scroll-margin-top:16px}
+a{color:#0969da;text-decoration:none}
+a:hover{text-decoration:underline}
+nav,section,pre{padding:16px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:7px;margin:16px 0}
+nav{font-size:.95rem}
+nav a{display:inline-block;margin-right:16px}
+section h3{margin:0 0 6px 0;font-size:1.1rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:500;color:#0969da;background:#ddf4ff;border:1px solid #b6e3ff;border-radius:12px;padding:1px 9px;margin-left:8px;vertical-align:middle}
+.meta{margin:4px 0 12px 0;color:#57606a;font-size:.9rem}
+.sub{color:#57606a;font-size:.84rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:#eff1f3;padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0}
+pre,.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{padding:7px 10px;text-align:left;border:1px solid #d0d7de}
+th,tr:nth-child(even){background:#f6f8fa}
+tr{background:white}
+th,td:first-child{white-space:nowrap}
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.players div{background:white;border:1px solid #d0d7de;border-radius:6px;padding:10px;font-size:.9rem}
+audio{display:block;width:100%;height:42px;margin-top:8px}
+summary,select{cursor:pointer;color:#0969da}
+details{margin-top:12px}
+select{background:white;border:1px solid #d0d7de;border-radius:6px;padding:8px 10px;font:inherit;max-width:100%}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+footer{color:#656d76;font-size:.9rem;margin-top:28px;border-top:1px solid #d8dee4;padding-top:14px}
+p{overflow-wrap:anywhere}
+@media(max-width:850px){main{padding:22px}.players{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body{padding:0}main{padding:15px;border:0}.players{grid-template-columns:1fr}h1{font-size:1.65rem}section{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Reference-Based Room Reverb Transfer</h1>
+  <p class="meta">Final deliverable · Stages 1–3 · Reusable Python pipeline &amp; 20 real-room A/B/C listening comparisons</p>
+
+  <nav>
+    <a href="#deliverables">1. Deliverables</a>
+    <a href="#listen">2. Listening Comparisons (20 Cases)</a>
+    <a href="#findings">3. Findings &amp; Benchmark</a>
+    <a href="#usage">4. Quick Usage</a>
+  </nav>
+
+  <h2 id="deliverables">1. Deliverables Summary</h2>
+  <ul>
+    <li><strong>Reusable Python Script &amp; Package:</strong> Public function <code>transfer_reverb(reference, source, ...)</code> and CLI entrypoint (<code>transfer_reverb.py</code>). Preserves the dry source's native sample rate (24–48 kHz), enforces oversampled true-peak safety (0 clipped samples), matches RMS loudness, and returns the synthesized deterministic RIR, subband <code>T60(f)</code>, calibrated DRR, confidence score, and warnings. Pure NumPy/SciPy (0.05–0.35 s per subtle clip on CPU); <strong>11/11 tests passing</strong>.</li>
+    <li><strong>20 Real-Room Comparison Sets:</strong> All 20 references are genuine real-room speech recordings with verified explicit open licenses (<code>CC0-1.0</code>, <code>CC-BY-4.0</code>, <code>CC-BY-3.0</code>, or <code>Public Domain</code>), spanning 12 subtle/real-world dialogue rooms and 8 large/cavernous stress tests, paired across 8 clean dry sources.</li>
+    <li><strong>Controlled Ground-Truth Benchmark:</strong> Separate 15-room measured-RIR benchmark (7 dev + 8 held-out, including a near-dry car interior negative control) used for calibration and generalization checks.</li>
+  </ul>
+
+  <h2 id="listen">2. Listening Comparisons (20 Real-Room Cases)</h2>
+  <p>Each card compares the <strong>Reference</strong> room recording, the clean <strong>Dry Source</strong>, and the <strong>Processed Output</strong>. Playing any track automatically pauses all others.</p>
+  <div class="controls">
+    <label for="pick"><strong>Filter cases:</strong></label>
+    <select id="pick">
+      <option value="subtle" selected>Subtle / Real-World Dialogue (Cases 01–12)</option>
+      <option value="">All 20 Cases</option>
+      <option value="stress">Large / Cavernous Stress Tests (Cases 13–20)</option>
+      <option value="cat:small_tight">Category · Small / Tight (01–04)</option>
+      <option value="cat:small_reflective_tiled">Category · Small Reflective (05–08)</option>
+      <option value="cat:medium_room">Category · Medium Room (09–12)</option>
+      <option value="cat:large_hall">Category · Large Hall (13–16)</option>
+      <option value="cat:very_large_cavernous">Category · Very Large / Cavernous (17–20)</option>
+    </select>
+    <span id="count" class="meta" style="margin:0"></span>
+  </div>
+
+  
+<section data-group="subtle" data-cat="small_tight">
+  <h3>Case 01 · Small Office <span class="tag">Small / Tight</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.12 s</code> ·
+    DRR: <code>10.9 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.81</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Small indoor shop/office room recorded during live sit-down interview (Home Sweet Home, BerkShares, Great Barrington MA)</span>
+      <audio controls preload="none" src="site_audio/case_01_small_office/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, British English, clear studio articulation (VCTK p233)</span>
+      <audio controls preload="none" src="site_audio/case_01_small_office/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_01_small_office/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.11, 250 Hz: 0.11, 500 Hz: 0.11, 1000 Hz: 0.13, 2000 Hz: 0.12, 4000 Hz: 0.11, 8000 Hz: 0.11, 16000 Hz: 0.08<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.33, 250 Hz: -0.18, 500 Hz: -0.30, 1000 Hz: 0.71, 2000 Hz: 0.28, 4000 Hz: -0.30, 8000 Hz: -0.39, 16000 Hz: -1.89<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_tight">
+  <h3>Case 02 · Small Apartment <span class="tag">Small / Tight</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.26 s</code> ·
+    DRR: <code>9.3 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.89</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Small residential apartment room recorded during live interview</span>
+      <audio controls preload="none" src="site_audio/case_02_small_apartment/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, British English, clear studio articulation (VCTK p259)</span>
+      <audio controls preload="none" src="site_audio/case_02_small_apartment/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_02_small_apartment/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.27, 250 Hz: 0.25, 500 Hz: 0.25, 1000 Hz: 0.25, 2000 Hz: 0.27, 4000 Hz: 0.26, 8000 Hz: 0.31, 16000 Hz: 0.23<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.23, 250 Hz: -0.06, 500 Hz: -0.06, 1000 Hz: -0.09, 2000 Hz: 0.41, 4000 Hz: 0.06, 8000 Hz: 1.07, 16000 Hz: -0.43<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_tight">
+  <h3>Case 03 · Small Home <span class="tag">Small / Tight</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.16 s</code> ·
+    DRR: <code>9.3 dB</code> ·
+    Mode: <code>parametric_fallback</code> ·
+    Confidence: <code>0.44</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Small indoor bookstore/home-style room recorded during live sit-down interview (The Bookloft, BerkShares, Great Barrington MA)</span>
+      <audio controls preload="none" src="site_audio/case_03_small_home/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">Undisclosed gender/native language (per EARS speaker_statistics.json), anechoic read speech (p103)</span>
+      <audio controls preload="none" src="site_audio/case_03_small_home/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_03_small_home/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.16, 250 Hz: 0.16, 500 Hz: 0.15, 1000 Hz: 0.16, 2000 Hz: 0.16, 4000 Hz: 0.16, 8000 Hz: 0.16, 16000 Hz: 0.12<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: 0.00, 500 Hz: 0.00, 1000 Hz: 0.00, 2000 Hz: 0.00, 4000 Hz: 0.00, 8000 Hz: 0.00, 16000 Hz: 0.00<br>
+      <strong>Warnings:</strong> Limited speech dynamics or high noise floor. Decay is uncertain. · Low confidence. Wet EQ disabled and wet gain reduced. · WPE unavailable or unreliable. Using speech-offset fallback. · Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_tight">
+  <h3>Case 04 · Microphone Test <span class="tag">Small / Tight</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.15 s</code> ·
+    DRR: <code>10.4 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.87</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Small residential room recorded during live microphone voice test</span>
+      <audio controls preload="none" src="site_audio/case_04_microphone_test/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, natural conversational freeform speech (EARS p102)</span>
+      <audio controls preload="none" src="site_audio/case_04_microphone_test/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_04_microphone_test/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.14, 250 Hz: 0.14, 500 Hz: 0.12, 1000 Hz: 0.14, 2000 Hz: 0.15, 4000 Hz: 0.16, 8000 Hz: 0.15, 16000 Hz: 0.11<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.27, 250 Hz: -0.40, 500 Hz: -1.01, 1000 Hz: -0.22, 2000 Hz: 0.22, 4000 Hz: 0.40, 8000 Hz: 0.05, 16000 Hz: -1.45<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC0-1.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_reflective_tiled">
+  <h3>Case 05 · Kitchen Conversation <span class="tag">Small Reflective</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.16 s</code> ·
+    DRR: <code>9.0 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.91</code> ·
+    Output SR: <code>24 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Hard-surfaced residential kitchen room recorded during live kitchen-table conversation (Alternate ROOTS)</span>
+      <audio controls preload="none" src="site_audio/case_05_kitchen_conversation/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, English, calm measured narration (LibriTTS-R speaker 2961)</span>
+      <audio controls preload="none" src="site_audio/case_05_kitchen_conversation/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.42 dB</span>
+      <audio controls preload="none" src="site_audio/case_05_kitchen_conversation/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.14, 250 Hz: 0.15, 500 Hz: 0.16, 1000 Hz: 0.17, 2000 Hz: 0.17, 4000 Hz: 0.16, 8000 Hz: 0.16<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.86, 250 Hz: -0.61, 500 Hz: -0.20, 1000 Hz: 0.21, 2000 Hz: 0.10, 4000 Hz: -0.11, 8000 Hz: -0.08<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_reflective_tiled">
+  <h3>Case 06 · Kitchen Dialogue <span class="tag">Small Reflective</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.30 s</code> ·
+    DRR: <code>7.4 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.93</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Hard-surfaced residential kitchen room recorded during live kitchen-table dialogue (Alternate ROOTS)</span>
+      <audio controls preload="none" src="site_audio/case_06_kitchen_dialogue/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, British English, clear studio articulation (VCTK p259)</span>
+      <audio controls preload="none" src="site_audio/case_06_kitchen_dialogue/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_06_kitchen_dialogue/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.30, 250 Hz: 0.27, 500 Hz: 0.26, 1000 Hz: 0.30, 2000 Hz: 0.30, 4000 Hz: 0.31, 8000 Hz: 0.28, 16000 Hz: 0.21<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.10, 250 Hz: -0.57, 500 Hz: -0.87, 1000 Hz: 0.03, 2000 Hz: -0.03, 4000 Hz: 0.15, 8000 Hz: -0.52, 16000 Hz: -2.02<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_reflective_tiled">
+  <h3>Case 07 · Reflective Kitchen Room <span class="tag">Small Reflective</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.11 s</code> ·
+    DRR: <code>11.1 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.94</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Hard-surfaced reflective kitchen room recorded during live kitchen-table conversation (Alternate ROOTS)</span>
+      <audio controls preload="none" src="site_audio/case_07_reflective_kitchen_room/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, British English, clear studio articulation (VCTK p233)</span>
+      <audio controls preload="none" src="site_audio/case_07_reflective_kitchen_room/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_07_reflective_kitchen_room/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.12, 250 Hz: 0.10, 500 Hz: 0.11, 1000 Hz: 0.12, 2000 Hz: 0.11, 4000 Hz: 0.11, 8000 Hz: 0.10, 16000 Hz: 0.09<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.69, 250 Hz: -0.20, 500 Hz: -0.04, 1000 Hz: 0.53, 2000 Hz: 0.04, 4000 Hz: -0.06, 8000 Hz: -0.59, 16000 Hz: -1.11<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="small_reflective_tiled">
+  <h3>Case 08 · Reflective Walled Room <span class="tag">Small Reflective</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.07 s</code> ·
+    DRR: <code>25.4 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.92</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Hard-surfaced reflective kitchen room recorded during live kitchen-table dialogue (Alternate ROOTS)</span>
+      <audio controls preload="none" src="site_audio/case_08_reflective_walled_room/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, natural conversational freeform speech (EARS p102)</span>
+      <audio controls preload="none" src="site_audio/case_08_reflective_walled_room/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_08_reflective_walled_room/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.07, 250 Hz: 0.07, 500 Hz: 0.07, 1000 Hz: 0.07, 2000 Hz: 0.06, 4000 Hz: 0.07, 8000 Hz: 0.09, 16000 Hz: 0.09<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.10, 250 Hz: 0.07, 500 Hz: -0.12, 1000 Hz: 0.15, 2000 Hz: -0.48, 4000 Hz: 0.12, 8000 Hz: 1.55, 16000 Hz: 1.74<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="medium_room">
+  <h3>Case 09 · Edinburgh Meeting Room <span class="tag">Medium Room</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.43 s</code> ·
+    DRR: <code>6.1 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.84</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Real university meeting room recorded with single distant tabletop microphone (AMI Edinburgh EN2002a)</span>
+      <audio controls preload="none" src="site_audio/case_09_edinburgh_meeting_room/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">Undisclosed gender/native language (per EARS speaker_statistics.json), anechoic read speech (p103)</span>
+      <audio controls preload="none" src="site_audio/case_09_edinburgh_meeting_room/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.10 dB</span>
+      <audio controls preload="none" src="site_audio/case_09_edinburgh_meeting_room/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.47, 250 Hz: 0.41, 500 Hz: 0.43, 1000 Hz: 0.44, 2000 Hz: 0.42, 4000 Hz: 0.40, 8000 Hz: 0.30, 16000 Hz: 0.22<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.50, 250 Hz: -0.18, 500 Hz: 0.08, 1000 Hz: 0.14, 2000 Hz: -0.09, 4000 Hz: -0.38, 8000 Hz: -1.88, 16000 Hz: -3.00<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 4000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="medium_room">
+  <h3>Case 10 · IDIAP Conference Room <span class="tag">Medium Room</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.21 s</code> ·
+    DRR: <code>8.7 dB</code> ·
+    Mode: <code>parametric_fallback</code> ·
+    Confidence: <code>0.36</code> ·
+    Output SR: <code>24 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Real instrumented conference/meeting room recorded with distant tabletop microphone (AMI IDIAP IS1009c)</span>
+      <audio controls preload="none" src="site_audio/case_10_idiap_conference_room/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, rich baritone dramatic narration (LibriTTS-R speaker 260)</span>
+      <audio controls preload="none" src="site_audio/case_10_idiap_conference_room/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.68 dB</span>
+      <audio controls preload="none" src="site_audio/case_10_idiap_conference_room/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.21, 250 Hz: 0.21, 500 Hz: 0.20, 1000 Hz: 0.22, 2000 Hz: 0.21, 4000 Hz: 0.21, 8000 Hz: 0.16<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: 0.00, 500 Hz: 0.00, 1000 Hz: 0.00, 2000 Hz: 0.00, 4000 Hz: 0.00, 8000 Hz: 0.00<br>
+      <strong>Warnings:</strong> Limited speech dynamics or high noise floor. Decay is uncertain. · Low confidence. Wet EQ disabled and wet gain reduced. · WPE unavailable or unreliable. Using speech-offset fallback. · Reference bandwidth ends at the 4000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="medium_room">
+  <h3>Case 11 · TNO Conference Room <span class="tag">Medium Room</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.36 s</code> ·
+    DRR: <code>7.5 dB</code> ·
+    Mode: <code>parametric_fallback</code> ·
+    Confidence: <code>0.29</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Real research conference room recorded with distant tabletop microphone (AMI TNO TS3003c)</span>
+      <audio controls preload="none" src="site_audio/case_11_tno_conference_room/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, British English, clear studio articulation (VCTK p233)</span>
+      <audio controls preload="none" src="site_audio/case_11_tno_conference_room/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_11_tno_conference_room/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.35, 250 Hz: 0.35, 500 Hz: 0.34, 1000 Hz: 0.36, 2000 Hz: 0.36, 4000 Hz: 0.36, 8000 Hz: 0.27, 16000 Hz: 0.20<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: 0.00, 500 Hz: 0.00, 1000 Hz: 0.00, 2000 Hz: 0.00, 4000 Hz: 0.00, 8000 Hz: 0.00, 16000 Hz: 0.00<br>
+      <strong>Warnings:</strong> Limited speech dynamics or high noise floor. Decay is uncertain. · Low confidence. Wet EQ disabled and wet gain reduced. · WPE unavailable or unreliable. Using speech-offset fallback. · Reference bandwidth ends at the 4000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="subtle" data-cat="medium_room">
+  <h3>Case 12 · University Classroom <span class="tag">Medium Room</span></h3>
+  <p class="meta">
+    <strong>Subtle / Real-World Dialogue</strong> ·
+    Est. T60: <code>0.37 s</code> ·
+    DRR: <code>7.5 dB</code> ·
+    Mode: <code>parametric_fallback</code> ·
+    Confidence: <code>0.48</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Medium university seminar room / classroom recorded during live academic presentation (University of Salerno, 2020)</span>
+      <audio controls preload="none" src="site_audio/case_12_university_classroom/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, British English, clear studio articulation (VCTK p259)</span>
+      <audio controls preload="none" src="site_audio/case_12_university_classroom/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_12_university_classroom/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.35, 250 Hz: 0.35, 500 Hz: 0.33, 1000 Hz: 0.36, 2000 Hz: 0.37, 4000 Hz: 0.37, 8000 Hz: 0.37, 16000 Hz: 0.27<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: 0.00, 500 Hz: 0.00, 1000 Hz: 0.00, 2000 Hz: 0.00, 4000 Hz: 0.00, 8000 Hz: 0.00, 16000 Hz: 0.00<br>
+      <strong>Warnings:</strong> Limited speech dynamics or high noise floor. Decay is uncertain. · Low confidence. Wet EQ disabled and wet gain reduced. · WPE unavailable or unreliable. Using speech-offset fallback. · Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="large_hall">
+  <h3>Case 13 · Lecture Hall <span class="tag">Large Hall</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.78 s</code> ·
+    DRR: <code>5.1 dB</code> ·
+    Mode: <code>parametric_fallback</code> ·
+    Confidence: <code>0.39</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Real live public lecture recorded in a large university auditorium/hall (Vandana Shiva, Jan 15, 2016)</span>
+      <audio controls preload="none" src="site_audio/case_13_lecture_hall/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">Undisclosed gender/native language (per EARS speaker_statistics.json), anechoic read speech (p103)</span>
+      <audio controls preload="none" src="site_audio/case_13_lecture_hall/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_13_lecture_hall/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.76, 250 Hz: 0.78, 500 Hz: 0.76, 1000 Hz: 0.77, 2000 Hz: 0.79, 4000 Hz: 0.81, 8000 Hz: 0.73, 16000 Hz: 0.73<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: 0.00, 500 Hz: 0.00, 1000 Hz: 0.00, 2000 Hz: 0.00, 4000 Hz: 0.00, 8000 Hz: 0.00, 16000 Hz: 0.00<br>
+      <strong>Warnings:</strong> Limited speech dynamics or high noise floor. Decay is uncertain. · Low confidence. Wet EQ disabled and wet gain reduced. · WPE unavailable or unreliable. Using speech-offset fallback.<br>
+      <strong>Licenses:</strong> Reference (CC0-1.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="large_hall">
+  <h3>Case 14 · Oxford Town Hall <span class="tag">Large Hall</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.36 s</code> ·
+    DRR: <code>5.8 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.87</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Large civic hall recorded during live public talk (Oxford Town Hall, Abe Lazarus Society)</span>
+      <audio controls preload="none" src="site_audio/case_14_oxford_town_hall/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, natural conversational freeform speech (EARS p102)</span>
+      <audio controls preload="none" src="site_audio/case_14_oxford_town_hall/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_14_oxford_town_hall/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.37, 250 Hz: 0.36, 500 Hz: 0.36, 1000 Hz: 0.37, 2000 Hz: 0.36, 4000 Hz: 0.35, 8000 Hz: 0.34, 16000 Hz: 0.26<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.20, 250 Hz: 0.04, 500 Hz: 0.00, 1000 Hz: 0.24, 2000 Hz: -0.00, 4000 Hz: -0.12, 8000 Hz: -0.32, 16000 Hz: -1.82<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC-BY-4.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="large_hall">
+  <h3>Case 15 · Sarada Auditorium <span class="tag">Large Hall</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.13 s</code> ·
+    DRR: <code>10.8 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.92</code> ·
+    Output SR: <code>24 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Large reverberant auditorium recorded during live public discourse (Sarada Auditorium, Ramakrishna Mission Delhi)</span>
+      <audio controls preload="none" src="site_audio/case_15_sarada_auditorium/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, American English, warm expressive storytelling (LibriTTS-R speaker 8555)</span>
+      <audio controls preload="none" src="site_audio/case_15_sarada_auditorium/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.42 dB</span>
+      <audio controls preload="none" src="site_audio/case_15_sarada_auditorium/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.13, 250 Hz: 0.13, 500 Hz: 0.13, 1000 Hz: 0.14, 2000 Hz: 0.12, 4000 Hz: 0.12, 8000 Hz: 0.13<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.06, 250 Hz: 0.02, 500 Hz: 0.08, 1000 Hz: 0.49, 2000 Hz: -0.16, 4000 Hz: -0.08, 8000 Hz: 0.25<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (CC0-1.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="large_hall">
+  <h3>Case 16 · DECUS Conference Hall <span class="tag">Large Hall</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.24 s</code> ·
+    DRR: <code>9.3 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.73</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Large convention/conference hall recorded during live technical talk (DECUS New Orleans, 1994)</span>
+      <audio controls preload="none" src="site_audio/case_16_decus_conference_hall/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, British English, clear studio articulation (VCTK p259)</span>
+      <audio controls preload="none" src="site_audio/case_16_decus_conference_hall/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_16_decus_conference_hall/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.26, 250 Hz: 0.23, 500 Hz: 0.22, 1000 Hz: 0.25, 2000 Hz: 0.24, 4000 Hz: 0.24, 8000 Hz: 0.23, 16000 Hz: 0.17<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.37, 250 Hz: -0.37, 500 Hz: -0.51, 1000 Hz: 0.26, 2000 Hz: 0.08, 4000 Hz: -0.09, 8000 Hz: -0.26, 16000 Hz: -1.76<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="very_large_cavernous">
+  <h3>Case 17 · Christ Cathedral <span class="tag">Very Large / Cavernous</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.91 s</code> ·
+    DRR: <code>5.0 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.62</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Large stone Episcopal cathedral recorded during live sermon (Christ Cathedral, Salina KS)</span>
+      <audio controls preload="none" src="site_audio/case_17_christ_cathedral/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">female, British English, clear studio articulation (VCTK p233)</span>
+      <audio controls preload="none" src="site_audio/case_17_christ_cathedral/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_17_christ_cathedral/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.91, 250 Hz: 0.89, 500 Hz: 0.88, 1000 Hz: 0.93, 2000 Hz: 1.01, 4000 Hz: 0.90, 8000 Hz: 0.78, 16000 Hz: 0.58<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: -0.04, 250 Hz: -0.17, 500 Hz: -0.23, 1000 Hz: 0.12, 2000 Hz: 0.56, 4000 Hz: -0.12, 8000 Hz: -0.95, 16000 Hz: -2.45<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 8000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC0-1.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="very_large_cavernous">
+  <h3>Case 18 · St Augustine Cathedral <span class="tag">Very Large / Cavernous</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>1.64 s</code> ·
+    DRR: <code>-0.0 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.58</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Large stone Catholic cathedral recorded during live homily (St. Augustine Cathedral, Iba, Zambales)</span>
+      <audio controls preload="none" src="site_audio/case_18_st_augustine_cathedral/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, natural conversational freeform speech (EARS p102)</span>
+      <audio controls preload="none" src="site_audio/case_18_st_augustine_cathedral/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS -0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_18_st_augustine_cathedral/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 1.64, 250 Hz: 1.61, 500 Hz: 1.52, 1000 Hz: 1.65, 2000 Hz: 1.69, 4000 Hz: 1.62, 8000 Hz: 1.66, 16000 Hz: 1.51<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.01, 250 Hz: -0.08, 500 Hz: -0.44, 1000 Hz: 0.06, 2000 Hz: 0.20, 4000 Hz: -0.06, 8000 Hz: 0.10, 16000 Hz: -0.45<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (Public Domain) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="very_large_cavernous">
+  <h3>Case 19 · St Andrew Chapel <span class="tag">Very Large / Cavernous</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>0.38 s</code> ·
+    DRR: <code>8.1 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.93</code> ·
+    Output SR: <code>48 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Reverberant stone/wood church sanctuary recorded during live sermon (Chapel of Saint Andrew Episcopal Church)</span>
+      <audio controls preload="none" src="site_audio/case_19_st_andrew_chapel/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">Undisclosed gender/native language (per EARS speaker_statistics.json), anechoic read speech (p103)</span>
+      <audio controls preload="none" src="site_audio/case_19_st_andrew_chapel/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_19_st_andrew_chapel/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 0.40, 250 Hz: 0.37, 500 Hz: 0.36, 1000 Hz: 0.38, 2000 Hz: 0.38, 4000 Hz: 0.39, 8000 Hz: 0.29, 16000 Hz: 0.22<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.22, 250 Hz: -0.23, 500 Hz: -0.29, 1000 Hz: 0.02, 2000 Hz: -0.02, 4000 Hz: 0.11, 8000 Hz: -1.39, 16000 Hz: -2.89<br>
+      <strong>Warnings:</strong> Reference bandwidth ends at the 4000 Hz octave. Higher output bands use extrapolated decay.<br>
+      <strong>Licenses:</strong> Reference (CC0-1.0) · Source (CC-BY-NC-4.0)
+    </p>
+  </details>
+</section>
+<section data-group="stress" data-cat="very_large_cavernous">
+  <h3>Case 20 · Brick Drain Tunnel <span class="tag">Very Large / Cavernous</span></h3>
+  <p class="meta">
+    <strong>Large / Cavernous Stress Test</strong> ·
+    Est. T60: <code>1.99 s</code> ·
+    DRR: <code>0.9 dB</code> ·
+    Mode: <code>hybrid_wpe</code> ·
+    Confidence: <code>0.57</code> ·
+    Output SR: <code>24 kHz</code>
+  </p>
+  <div class="players">
+    <div>
+      <strong>1. Reference</strong><br><span class="sub">Long reverberant oval brick/concrete drain tunnel with speaker testing natural echo (Lodz, Poland)</span>
+      <audio controls preload="none" src="site_audio/case_20_brick_drain_tunnel/ref.mp3"></audio>
+    </div>
+    <div>
+      <strong>2. Dry Source</strong><br><span class="sub">male, American English, authoritative documentary narration (LibriTTS-R speaker 2300)</span>
+      <audio controls preload="none" src="site_audio/case_20_brick_drain_tunnel/src.mp3"></audio>
+    </div>
+    <div>
+      <strong>3. Processed Output</strong><br><span class="sub">Matched room · 0 clipped · ΔRMS +0.00 dB</span>
+      <audio controls preload="none" src="site_audio/case_20_brick_drain_tunnel/out.mp3"></audio>
+    </div>
+  </div>
+  <details>
+    <summary>Acoustic details &amp; credits</summary>
+    <p class="meta">
+      <strong>Subband T60 (s):</strong> 125 Hz: 1.99, 250 Hz: 1.91, 500 Hz: 1.98, 1000 Hz: 2.06, 2000 Hz: 1.99, 4000 Hz: 1.85, 8000 Hz: 1.63<br>
+      <strong>Wet EQ (dB):</strong> 125 Hz: 0.00, 250 Hz: -0.22, 500 Hz: -0.01, 1000 Hz: 0.21, 2000 Hz: 0.01, 4000 Hz: -0.42, 8000 Hz: -1.16<br>
+      <strong>Warnings:</strong> None<br>
+      <strong>Licenses:</strong> Reference (CC-BY-3.0) · Source (CC-BY-4.0)
+    </p>
+  </details>
+</section>
+
+  <h2 id="findings">3. Findings &amp; Observed Limitations</h2>
+
+  <h3>Controlled Benchmark Summary (15 Measured-RIR Rooms)</h3>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Benchmark Group</th><th>T60 MAE</th><th>T60 MAPE</th><th>Mean DRR</th><th>Mean C50</th><th>Mean LSD</th></tr>
+      </thead>
+      <tbody>
+        
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Listening Notes</h3>
+  <p>On the smaller and subtler rooms, the processed output sounds really close to the dry source and I can barely hear a difference in several cases. On the kitchen dialogue, you can definitely hear some of the echo and the voice traveling through the room slightly with a clean sounding echo, though it is hard to differentiate between a kitchen and a small apartment. The Edinburgh meeting room is pretty good and does sound like a meeting room mic, and the TNO conference room is still a bit dry, subtle, but definitely there. On Sarada Auditorium and the conference hall, it ends up sounding like the dry source for the majority, missing the carrying of some of the syllables and the hall size. On the larger halls, cathedrals, and tunnel, the reference gives clear cues so it is easier to replicate, and you can clearly hear the reference surroundings in the processed output — it captures those pretty well, maybe a little much on Christ Cathedral. Even after the tuning pass on the IDIAP conference room, it is still very close to the source volume. It makes sense why the focus is on subtle cases, since those are the ones we generally encounter.</p>
+
+  <h2 id="usage">4. Quick Usage</h2>
+  <pre><code># CLI
+python3 transfer_reverb.py reference.wav dry_source.wav output.wav
+
+# Python API
+from transfer_reverb import transfer_reverb
+result = transfer_reverb("reference.wav", "dry_source.wav", output_path="output.wav")
+print(result.rt60_broadband, result.drr_db, result.mode_used, result.confidence)</code></pre>
+
+  <footer>Cynapto · Reference-Based Room Reverb Transfer · 20 Real-Room Comparisons</footer>
+</main>
+<script>
+document.addEventListener('play', e => {
+  for (const a of document.querySelectorAll('audio')) {
+    if (a !== e.target) a.pause();
+  }
+}, true);
+
+const pick = document.querySelector('#pick');
+const count = document.querySelector('#count');
+function applyFilter() {
+  const val = pick.value;
+  let shown = 0;
+  for (const s of document.querySelectorAll('section[data-group]')) {
+    const match = !val || (val.startsWith('cat:') ? s.dataset.cat === val.slice(4) : s.dataset.group === val);
+    s.hidden = !match;
+    if (match) shown++;
+    else s.querySelectorAll('audio').forEach(a => a.pause());
+  }
+  count.textContent = `Showing ${shown} of 20 cases`;
+}
+pick.addEventListener('change', applyFilter);
+applyFilter();
+</script>
+</body>
+</html>

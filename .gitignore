@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+outputs/cases/
+outputs/listen_comparisons.html
+samples/reference/
+samples/source/
+samples/benchmark/
+slack_delivery/
+docs/team_feedback.md
+AGENTS.md
