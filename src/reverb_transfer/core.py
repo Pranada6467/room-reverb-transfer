@@ -1,7 +1,8 @@
 """Public transfer API."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from math import gcd
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ except (ImportError, OSError):  # Keep PCM WAV usable without libsndfile.
     sf = None
 
 from .analysis import analyze
+from .equalizer import apply_fir, match_eq
 from .synthesis import condition, synthesize
 
 
@@ -31,6 +33,16 @@ class TransferResult:
     mode_used: str
     confidence: float
     warnings: list[str]
+    direct_eq_db: dict[int, float] = field(default_factory=dict)
+
+
+def _check_controls(mode, wet_scale, drr_offset_db, eq_match_strength):
+    if mode not in ("auto", "parametric", "hybrid_wpe"):
+        raise ValueError("mode must be auto, parametric or hybrid_wpe")
+    if not np.isfinite(wet_scale) or wet_scale < 0 or not np.isfinite(drr_offset_db):
+        raise ValueError("Expected finite controls and nonnegative wet_scale")
+    if not np.isfinite(eq_match_strength) or eq_match_strength < 0:
+        raise ValueError("eq_match_strength must be finite and nonnegative")
 
 
 def _read(value):
@@ -57,8 +69,42 @@ def _read(value):
     return data, int(sr)
 
 
+def _fade_and_normalize(data: np.ndarray, sr: int, fade_ms: float = 30.0) -> np.ndarray:
+    """Apply short Hann boundary fades and RMS-normalize a clip before pooling."""
+    y = data.astype(np.float64, copy=True)
+    y -= y.mean()
+    n = min(int(sr * fade_ms / 1000.0), len(y) // 4)
+    if n >= 2:
+        w = 0.5 * (1.0 - np.cos(np.pi * np.arange(n) / n))
+        y[:n] *= w
+        y[-n:] *= w[::-1]
+    rms = float(np.sqrt(np.mean(y ** 2)))
+    if rms > 1e-6:
+        y *= 0.1 / rms
+    return y
+
+
+def _read_reference(reference):
+    """Read a single reference or pool a non-empty list of scene references."""
+    if isinstance(reference, list):
+        if not reference:
+            raise ValueError("Reference list must not be empty")
+        clips = [_read(item) for item in reference]
+        target_sr = max(sr for _, sr in clips)
+        parts = []
+        for data, sr in clips:
+            if sr != target_sr:
+                g = gcd(sr, target_sr)
+                up, down = target_sr // g, sr // g
+                data = (signal.resample_poly(data, up, down) if max(up, down) <= 1000
+                        else signal.resample(data, max(1, round(len(data) * target_sr / sr))))
+            parts.append(_fade_and_normalize(data, target_sr))
+        return np.concatenate(parts), target_sr
+    return _read(reference)
+
+
 def transfer_reverb(
-    reference: str | os.PathLike | tuple[np.ndarray, int],
+    reference: str | os.PathLike | tuple[np.ndarray, int] | list,
     source: str | os.PathLike | tuple[np.ndarray, int],
     *,
     output_path: str | os.PathLike | None = None,
@@ -67,6 +113,7 @@ def transfer_reverb(
     drr_offset_db: float = 0.0,
     seed: int = 42,
     match_loudness: bool = True,
+    eq_match_strength: float = 0.0,
 ) -> TransferResult:
     """Apply a reference room to mono speech, retaining the full decay.
 
@@ -74,19 +121,24 @@ def transfer_reverb(
     before user adjustments. early_to_late_db measures the synthesized impulse
     (direct plus early energy vs. energy after mixing_time_ms). Confidence is
     a heuristic based on speech dynamics, duration and cross-band agreement.
+    Passing a list of references pools their acoustic evidence for a shared
+    local/scene room estimate. eq_match_strength above zero moves the voice's
+    broad spectral tilt toward the reference, limited to -4.5/+4 dB. The
+    default of zero leaves the direct path untouched.
     """
-    if mode not in ("auto", "parametric", "hybrid_wpe"):
-        raise ValueError("mode must be auto, parametric or hybrid_wpe")
-    if not np.isfinite(wet_scale) or wet_scale < 0 or not np.isfinite(drr_offset_db):
-        raise ValueError("Expected finite controls and nonnegative wet_scale")
-    ref, ref_sr = _read(reference)
+    _check_controls(mode, wet_scale, drr_offset_db, eq_match_strength)
+    ref, ref_sr = _read_reference(reference)
     dry, sr = _read(source)
     room = analyze(ref, ref_sr, sr, mode)
     rir = synthesize(room, sr, seed, wet_scale, drr_offset_db)
     split = round(room.mix_ms * sr / 1000)
     ratio = np.sum(rir[:split] ** 2) / max(np.sum(rir[split:] ** 2), 1e-15)
-    rendered = signal.fftconvolve(dry, rir)
-    audio = condition(rendered, dry, match_loudness)
+    voice, direct_eq = dry, {}
+    if eq_match_strength > 0:
+        taps, direct_eq = match_eq(ref, ref_sr, dry, sr, eq_match_strength)
+        voice = apply_fir(dry, taps)
+    rendered = signal.fftconvolve(voice, rir)
+    audio = condition(rendered, dry, sr, match_loudness)
     if output_path is not None:
         path = Path(output_path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -96,4 +148,4 @@ def transfer_reverb(
             sf.write(path, audio, sr, format="WAV", subtype="PCM_16")
     return TransferResult(audio, sr, rir, room.bands, room.rt, room.drr,
                           float(10 * np.log10(ratio)), room.mix_ms, room.eq,
-                          room.mode, room.confidence, room.warnings)
+                          room.mode, room.confidence, room.warnings, direct_eq)

@@ -197,13 +197,15 @@ p{{overflow-wrap:anywhere}}
   <nav>
     <a href="#deliverables">1. Deliverables</a>
     <a href="#listen">2. Listening Comparisons (20 Cases)</a>
-    <a href="#findings">3. Findings &amp; Benchmark</a>
-    <a href="#usage">4. Quick Usage</a>
+    <a href="#iterations">3. Iteration Log &amp; Architecture</a>
+    <a href="#findings">4. Benchmark &amp; Notes</a>
+    <a href="#usage">5. Quick Usage</a>
   </nav>
 
   <h2 id="deliverables">1. Deliverables Summary</h2>
   <ul>
-    <li><strong>Reusable Python Script &amp; Package:</strong> Public function <code>transfer_reverb(reference, source, ...)</code> and CLI entrypoint (<code>transfer_reverb.py</code>). Preserves the dry source's native sample rate (24–48 kHz), enforces oversampled true-peak safety (0 clipped samples), matches RMS loudness, and returns the synthesized deterministic RIR, subband <code>T60(f)</code>, calibrated DRR, confidence score, and warnings. Pure NumPy/SciPy (0.05–0.35 s per subtle clip on CPU); <strong>11/11 tests passing</strong>.</li>
+    <li><strong>Reusable Python Script &amp; Package:</strong> Public functions <code>transfer_reverb(reference, source, ...)</code> and <code>transfer_reverb_track(reference, source, ...)</code> plus CLI entrypoint (<code>transfer_reverb.py</code>). Preserves native sample rates (24–48 kHz), enforces 8x-oversampled 2 ms look-ahead true-peak safety (0 clipped samples), matches RMS loudness, supports optional bounded mic-tone EQ (<code>eq_match_strength</code>), and returns the synthesized deterministic RIR, subband <code>T60(f)</code>, calibrated DRR, confidence score, and warnings. Pure NumPy/SciPy; <strong>19/19 tests passing</strong>.</li>
+    <li><strong>Vocal-Region-Aligned Long-Track Pipeline:</strong> Segments full dialogue tracks via energy VAD (never cutting mid-sentence), pools nearby reference speech within scenes while breaking at &gt;3 s silence pauses, applies one consistent room per line, and overlap-adds natural decay tails with zero lip-sync drift.</li>
     <li><strong>20 Real-Room Comparison Sets:</strong> All 20 references are genuine real-room speech recordings with verified explicit open licenses (<code>CC0-1.0</code>, <code>CC-BY-4.0</code>, <code>CC-BY-3.0</code>, or <code>Public Domain</code>), spanning 12 subtle/real-world dialogue rooms and 8 large/cavernous stress tests, paired across 8 clean dry sources.</li>
     <li><strong>Controlled Ground-Truth Benchmark:</strong> Separate 15-room measured-RIR benchmark (7 dev + 8 held-out, including a near-dry car interior negative control) used for calibration and generalization checks.</li>
   </ul>
@@ -227,7 +229,16 @@ p{{overflow-wrap:anywhere}}
 
   {"".join(cards_html)}
 
-  <h2 id="findings">3. Findings &amp; Observed Limitations</h2>
+  <h2 id="iterations">3. Engineering Iteration Log (Production Dubbing Refinements)</h2>
+  <p>Stress-testing the Stage 3 baseline on real vocal-isolated (DX) dialogue tracks exposed four practical edge cases, each resolved and covered by regression tests:</p>
+  <ol>
+    <li><strong>Gate- &amp; stem-aware dryness detection (<code>analysis.py</code>):</strong> Hard digital-silence pauses left by vocal-stem separators previously tripped the 60 ms near-dry guard. The analyzer now excludes dead-silence plateaus and non-physical &gt;42 dB/60 ms stem-mask cliffs while keeping the near-dry car negative control above 25 dB DRR.</li>
+    <li><strong>Honest uncertainty on stripped stems &amp; dry-speech negative control:</strong> Feeding dry speech as a reference proved that pure blind slope estimation hits a ~0.13 s speech-decay floor when late tails are erased. References with weak WPE late energy at speech-floor decay are now explicitly flagged (<code>confidence &lt;= 0.35</code> + warning) so long-track pipelines can apply a clean subtle-room fallback instead of pretending high confidence.</li>
+    <li><strong>Comb-free dense early field + treble damping + 8x look-ahead limiter (<code>synthesis.py</code>):</strong> Listening checks caught metallic colouration from sparse early taps (51% of energy in 12 samples) and bright 4–8 kHz wet tails. Replacing sparse taps with a dense early field cut narrowband comb ripple in half (<code>29.9 dB &rarr; 15.4 dB</code>) and top-12-sample concentration from <code>51% &rarr; 10%</code>, paired with post-level HF damping and an 8x-oversampled 2 ms look-ahead true-peak limiter that preserves loudness on hot dubs.</li>
+    <li><strong>Vocal-region-aligned long-track processing &amp; optional bounded EQ (<code>track.py</code>, <code>equalizer.py</code>):</strong> Avoids both fixed-window mid-sentence cuts and single-global-setting rigidity by aligning windows to VAD speech regions, pooling ~8 s of nearby reference speech within scenes (breaking at &gt;3 s silence pauses), overlap-adding tails cleanly onto the timeline, and offering opt-in bounded direct-path mic-tone EQ (<code>eq_match_strength</code>).</li>
+  </ol>
+
+  <h2 id="findings">4. Controlled Benchmark &amp; Listening Notes</h2>
 
   <h3>Controlled Benchmark Summary (15 Measured-RIR Rooms)</h3>
   <div class="scroll">
@@ -244,14 +255,20 @@ p{{overflow-wrap:anywhere}}
   <h3>Listening Notes</h3>
   <p>On the smaller and subtler rooms, the processed output sounds really close to the dry source and I can barely hear a difference in several cases. On the kitchen dialogue, you can definitely hear some of the echo and the voice traveling through the room slightly with a clean sounding echo, though it is hard to differentiate between a kitchen and a small apartment. The Edinburgh meeting room is pretty good and does sound like a meeting room mic, and the TNO conference room is still a bit dry, subtle, but definitely there. On Sarada Auditorium and the conference hall, it ends up sounding like the dry source for the majority, missing the carrying of some of the syllables and the hall size. On the larger halls, cathedrals, and tunnel, the reference gives clear cues so it is easier to replicate, and you can clearly hear the reference surroundings in the processed output — it captures those pretty well, maybe a little much on Christ Cathedral. Even after the tuning pass on the IDIAP conference room, it is still very close to the source volume. It makes sense why the focus is on subtle cases, since those are the ones we generally encounter.</p>
 
-  <h2 id="usage">4. Quick Usage</h2>
-  <pre><code># CLI
-python3 transfer_reverb.py reference.wav dry_source.wav output.wav
+  <h2 id="usage">5. Quick Usage</h2>
+  <pre><code># CLI (single clip, optional bounded mic-tone EQ)
+python3 transfer_reverb.py reference.wav dry_source.wav output.wav --eq-match-strength 0.0
 
-# Python API
-from transfer_reverb import transfer_reverb
+# Python API (single clip or pooled list of scene references)
+from transfer_reverb import transfer_reverb, transfer_reverb_track
 result = transfer_reverb("reference.wav", "dry_source.wav", output_path="output.wav")
-print(result.rt60_broadband, result.drr_db, result.mode_used, result.confidence)</code></pre>
+print(result.rt60_broadband, result.drr_db, result.mode_used, result.confidence)
+
+# Full-episode vocal-region-aligned track processing
+track_res = transfer_reverb_track(
+    "Original_DX.wav", "Dubbed_DX.wav", "output_track.wav",
+    scene_break_s=3.0, target_pool_s=8.0, fallback_rt60=0.25, fallback_drr_db=11.0
+)</code></pre>
 
   <footer>Cynapto · Reference-Based Room Reverb Transfer · 20 Real-Room Comparisons</footer>
 </main>

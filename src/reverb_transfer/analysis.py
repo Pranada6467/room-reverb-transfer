@@ -1,6 +1,6 @@
 """Blind decay estimation from free speech decays and delayed linear prediction."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import gcd
 
 import numpy as np
@@ -20,16 +20,22 @@ class Room:
     mode: str
     confidence: float
     warnings: list[str]
+    # Wet gain in dB per octave, applied after DRR scaling. DRR excludes it.
+    damping: dict[int, float] = field(default_factory=dict)
 
 
-def _envelope(x, sr, center):
+def _envelope(x, sr, center, dead=None):
     """5 ms octave powers in dB relative to active speech, with floor subtraction."""
     edges = center * np.array([2**-0.5, 2**0.5])
     sos = signal.butter(3, edges, btype="bandpass", fs=sr, output="sos")
     y = signal.sosfilt(sos, x)
     hop = round(FRAME * sr)
     power = np.mean(y[:len(y) // hop * hop].reshape(-1, hop) ** 2, axis=1)
-    floor, active = np.percentile(power, [10, 95])
+    if dead is not None and np.sum(~dead) >= 20:
+        floor = float(np.percentile(power[~dead], 10))
+        active = float(np.percentile(power[~dead], 95))
+    else:
+        floor, active = np.percentile(power, [10, 95])
     floor = max(floor, 1e-12)
     active = max(active, floor)
     level = 10 * np.log10(np.maximum(power - .8 * floor, .2 * floor) / active)
@@ -43,7 +49,7 @@ def _drop(level, frames):
     return np.percentile(drops, 98) if len(drops) else 0.
 
 
-def _fit_decay(level, frames):
+def _fit_decay(level, frames, *, gated=False, dead_sm=None):
     """Fit linear log-energy slopes. Reject renewed speech and floor plateaus."""
     windows = np.lib.stride_tricks.sliding_window_view(level, frames)
     t = (np.arange(frames) - (frames - 1) / 2) * FRAME
@@ -51,10 +57,17 @@ def _fit_decay(level, frames):
     corr = -slope * t.std() / np.maximum(windows.std(axis=1), 1e-6)
     keep = ((windows[:, 0] > -17) & (windows[:, -1] > level.min() + 2)
             & (corr > .8) & (slope * frames * FRAME < -6))
+    if gated:
+        # Exclude non-physical stem-gated cliffs (> 42 dB in 60 ms = 700 dB/s)
+        # and windows that plunge into hard-gated digital silence.
+        keep = keep & (slope > -700.0)
+        if dead_sm is not None and len(dead_sm) == len(level):
+            win_dead = np.lib.stride_tricks.sliding_window_view(dead_sm, frames).any(axis=1)
+            keep = keep & (~win_dead)
     if keep.sum() < 4:
         return None
     # Continued excitation slows apparent decay. Use the faster, well-fit offsets.
-    return float(np.percentile(-60 / slope[keep], 10))
+    return float(np.percentile(-60 / slope[keep], 25 if gated else 10))
 
 
 def _wpe_ratio(x, sr, rt, dynamics):
@@ -98,7 +111,16 @@ def analyze(x, sr, output_sr, mode):
     else:
         x = x / peak
 
-    envelopes = {f: _envelope(x, sr, f) for f in OCTAVES if f * np.sqrt(2) < sr / 2}
+    hop = round(FRAME * sr)
+    n_frm = len(x) // hop
+    bb_pow = np.mean(x[:n_frm * hop].reshape(-1, hop) ** 2, axis=1)
+    p95_bb = max(float(np.percentile(bb_pow, 95)), 1e-12)
+    dead = bb_pow < max(p95_bb * 1e-6, 1e-12)
+    has_dead = float(np.mean(dead)) >= 0.05
+    dead_sm = np.convolve(dead.astype(float), np.ones(3), "valid") > 0 if has_dead else None
+
+    envelopes = {f: _envelope(x, sr, f, dead if has_dead else None)
+                 for f in OCTAVES if f * np.sqrt(2) < sr / 2}
     speech = [f for f in envelopes if 500 <= f <= 4000]
     dynamics = np.median([envelopes[f][1] for f in speech])
     # Use the time to a strong 25 dB drop to choose a common regression window.
@@ -106,6 +128,9 @@ def analyze(x, sr, output_sr, mode):
     lags = np.array([4, 8, 12, 16, 20, 24, 32, 40, 50, 64, 80, 100, 128, 160])
     lags = lags[lags < len(envelopes[500][0]) * .6]
     curve = np.median([[_drop(envelopes[f][0], k) for k in lags] for f in speech], axis=0)
+    # Detect vocal-stem separation / hard noise gating: either non-physical
+    # >42 dB 60 ms cliffs or >=5% dead digital silence paired with steep drops.
+    is_gated = (len(curve) > 2) and (float(curve[2]) > 42.0 or (has_dead and float(curve[2]) > 25.0))
     target = np.clip(.72 * dynamics, 12, 25)
     span = np.interp(target, np.maximum.accumulate(curve), lags)
     # If more than half the 80 ms fall occurs in the first 20 ms, the
@@ -113,15 +138,15 @@ def analyze(x, sr, output_sr, mode):
     initial_fraction = curve[0] / max(curve[3], 1.)
     span *= 1 + np.clip(6 * (initial_fraction - .5), 0, 1) * np.clip((dynamics - 30) / 15, 0, 1)
     frames = int(np.clip(round(span), 10, lags[-1]))
-    fitted = {f: _fit_decay(level, frames) for f, (level, dyn) in envelopes.items()
-              if dyn >= 10}
+    fitted = {f: _fit_decay(level, frames, gated=is_gated, dead_sm=dead_sm)
+              for f, (level, dyn) in envelopes.items() if dyn >= 10}
     usable = [fitted[f] for f in speech if fitted.get(f)]
     # Continuous reverberant speech may lack 4 unbroken pauses at the full span.
     # Back off to shorter windows before declaring unreliable.
     while len(usable) < 2 and frames > 20:
         frames = max(20, int(round(frames * 0.7)))
-        fitted = {f: _fit_decay(level, frames) for f, (level, dyn) in envelopes.items()
-                  if dyn >= 10}
+        fitted = {f: _fit_decay(level, frames, gated=is_gated, dead_sm=dead_sm)
+                  for f, (level, dyn) in envelopes.items() if dyn >= 10}
         usable = [fitted[f] for f in speech if fitted.get(f)]
     reliable = len(usable) >= 2 and dynamics >= 14 and duration >= .6
     if reliable:
@@ -134,8 +159,6 @@ def analyze(x, sr, output_sr, mode):
         warnings.append("Few reliable speech offsets. Applying minimal ambience.")
     if dynamics < 26:
         warnings.append("Limited speech dynamics or high noise floor. Decay is uncertain.")
-    if confidence < .5:
-        warnings.append("Low confidence. Wet EQ disabled and wet gain reduced.")
 
     used = "parametric" if mode == "parametric" else "parametric_fallback"
     ratio = None
@@ -158,12 +181,52 @@ def analyze(x, sr, output_sr, mode):
     slope = 5.0 if rt < .5 else 12.0
     drr = 5.8 - slope * np.log10(rt / .5) + 1.1 * np.clip((rt - .6) / .3, 0, 1)
     if ratio is not None:
-        drr += np.clip(.4 * (ratio - 16), -2, 2)
+        drr += np.clip(.5 * (ratio - 16), -4.0, 2.5)
     if not reliable or confidence < .15:
         drr += 3.0
     elif confidence < .5:
         drr += 1.0
-    dry = np.clip((curve[2] - 29) / 9, 0, 1) if reliable else 1.
+    if not reliable:
+        dry = 1.0
+    elif is_gated:
+        # On gated/stem-separated audio, measure 60 ms drops excluding gated cliffs
+        # (> 42 dB) and dead-silence frames, and require corroboration before
+        # collapsing an audible room to near-dry.
+        vals = []
+        for f in speech:
+            lvl = envelopes[f][0]
+            s, e = lvl[:-12], lvl[12:]
+            d = s - e
+            m = (s > -15) & (d <= 42.0)
+            if dead_sm is not None and len(dead_sm) == len(lvl):
+                win_dead = np.lib.stride_tricks.sliding_window_view(dead_sm, 13).any(axis=1)
+                m = m & (~win_dead)
+            if m.sum() >= 5:
+                vals.append(float(np.percentile(d[m], 90)))
+        c2_dry = float(np.median(vals)) if vals else 29.0
+        dry = float(np.clip((c2_dry - 29) / 9, 0, 1))
+        if rt > 0.085 and (ratio is None or ratio < 23.0):
+            dry *= 0.25
+    else:
+        dry = float(np.clip((curve[2] - 29) / 9, 0, 1))
+    # Clean dry speech leaves a WPE residual of about 25 dB or more, while the
+    # calibration rooms with T60 above .1 s stay below 23 dB. A short decay with
+    # no late energy is therefore a dry recording or one whose tail was stripped.
+    # These cannot be told apart, so ramp down both wet gain and confidence.
+    # Without a WPE check a short decay stays ambiguous, so only cap confidence.
+    if reliable:
+        short = float(np.clip((.20 - rt) / .04, 0, 1))
+        if ratio is None:
+            confidence = min(confidence, .95 - .3 * short)
+    if reliable and ratio is not None:
+        dry = max(dry, .55 * short * float(np.clip((ratio - 22) / 6, 0, 1)))
+        doubt = short * float(np.clip((ratio - 22) / 3, 0, 1))
+        confidence = min(confidence, .95 - .6 * doubt)
+        if doubt > .75:
+            warnings.append("Weak late-tail evidence (dry or stem-separated reference). "
+                            "Room estimate is uncertain.")
+    if confidence < .5:
+        warnings.append("Low confidence. Wet EQ disabled and wet gain reduced.")
     drr = float(np.clip(drr + 14 * dry, -6, 32))
     fitted_rt = rt
     rt *= 1 - .3 * float(dry)

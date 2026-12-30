@@ -14,53 +14,53 @@ STOI skipped because pystoi is unavailable. A dash marks an unavailable measurem
 
 ### Development · 4 rooms
 
-T60 MAE **0.022 s** · MAPE **7.7%** · mean LSD 6.49 dB · mean STOI —
+T60 MAE **0.021 s** · MAPE **7.5%** · mean LSD 6.41 dB · mean STOI —
 
 | Room | Target s | Estimate s | Abs. error s | Error % | RIR T60 s | C50 dB | RIR DRR dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bench_01_small_office | 0.15 | 0.125 | 0.025 | 16.4 | 0.113 | 32.53 | 9.69 |
-| bench_02_bedroom | 0.29 | 0.276 | 0.014 | 4.9 | 0.266 | 17.39 | 7.37 |
-| bench_05_small_bathroom | 0.51 | 0.545 | 0.035 | 7.0 | 0.557 | 9.61 | 4.31 |
-| bench_12_living_room | 0.52 | 0.508 | 0.012 | 2.3 | 0.464 | 12.47 | 5.96 |
+| bench_01_small_office | 0.15 | 0.125 | 0.025 | 16.4 | 0.111 | 34.29 | 9.91 |
+| bench_02_bedroom | 0.29 | 0.276 | 0.014 | 4.9 | 0.269 | 18.69 | 7.44 |
+| bench_05_small_bathroom | 0.51 | 0.542 | 0.032 | 6.2 | 0.548 | 10.78 | 4.08 |
+| bench_12_living_room | 0.52 | 0.508 | 0.012 | 2.3 | 0.465 | 13.53 | 6.02 |
 
 | ID | Clips | Peak dBFS | Δ RMS dB | Rate OK | LSD dB | Env. r | Mod. ratio | STOI |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
-| bench_01 | 0 | -2.01 | 0.00 | yes | 4.09 | 0.973 | 1.01 | — |
-| bench_02 | 0 | -2.78 | -0.00 | yes | 5.92 | 0.949 | 0.97 | — |
-| bench_05 | 0 | -1.67 | 0.00 | yes | 8.28 | 0.949 | 0.88 | — |
-| bench_12 | 0 | -1.13 | -0.73 | yes | 7.68 | 0.945 | 0.90 | — |
+| bench_01 | 0 | -1.10 | -0.01 | yes | 3.91 | 0.986 | 0.98 | — |
+| bench_02 | 0 | -1.10 | -0.01 | yes | 5.74 | 0.977 | 0.94 | — |
+| bench_05 | 0 | -1.12 | -0.01 | yes | 8.27 | 0.947 | 0.86 | — |
+| bench_12 | 0 | -1.12 | -0.01 | yes | 7.73 | 0.953 | 0.88 | — |
 
 ### Held-out · 4 rooms
 
-T60 MAE **0.149 s** · MAPE **22.9%** · mean LSD 7.19 dB · mean STOI —
+T60 MAE **0.143 s** · MAPE **22.4%** · mean LSD 7.33 dB · mean STOI —
 
 | Room | Target s | Estimate s | Abs. error s | Error % | RIR T60 s | C50 dB | RIR DRR dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bench_04_small_hotel_room | 0.35 | 0.339 | 0.011 | 3.2 | 0.321 | 14.76 | 5.89 |
-| bench_06_tiled_shower | 1.06 | 0.864 | 0.196 | 18.5 | 0.936 | 6.14 | 1.92 |
-| bench_07_kitchen | 0.50 | 0.430 | 0.070 | 14.1 | 0.387 | 12.93 | 5.49 |
-| bench_08_tiled_hallway | 0.57 | 0.251 | 0.319 | 56.0 | 0.222 | 21.94 | 9.30 |
+| bench_04_small_hotel_room | 0.35 | 0.339 | 0.011 | 3.2 | 0.322 | 15.66 | 5.70 |
+| bench_06_tiled_shower | 1.06 | 0.888 | 0.172 | 16.2 | 0.949 | 5.49 | 0.19 |
+| bench_07_kitchen | 0.50 | 0.430 | 0.070 | 14.1 | 0.389 | 13.94 | 5.33 |
+| bench_08_tiled_hallway | 0.57 | 0.251 | 0.319 | 56.0 | 0.219 | 23.11 | 9.80 |
 
 | ID | Clips | Peak dBFS | Δ RMS dB | Rate OK | LSD dB | Env. r | Mod. ratio | STOI |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
-| bench_04 | 0 | -1.21 | 0.00 | yes | 6.68 | 0.957 | 0.94 | — |
-| bench_06 | 0 | -2.82 | 0.00 | yes | 9.79 | 0.907 | 0.76 | — |
-| bench_07 | 0 | -1.94 | -0.00 | yes | 7.45 | 0.966 | 0.88 | — |
-| bench_08 | 0 | -1.11 | -0.42 | yes | 4.87 | 0.982 | 1.00 | — |
+| bench_04 | 0 | -1.10 | -0.01 | yes | 6.71 | 0.963 | 0.92 | — |
+| bench_06 | 0 | -1.26 | -0.00 | yes | 10.35 | 0.856 | 0.72 | — |
+| bench_07 | 0 | -1.10 | -0.01 | yes | 7.35 | 0.952 | 0.89 | — |
+| bench_08 | 0 | -1.10 | -0.01 | yes | 4.92 | 0.983 | 0.96 | — |
 
 ## Negative Control
 
 ### Development · 1 rooms
 
-T60 MAE **0.010 s** · MAPE **17.4%** · mean LSD 0.71 dB · mean STOI —
+T60 MAE **0.010 s** · MAPE **17.4%** · mean LSD 0.75 dB · mean STOI —
 
 | Room | Target s | Estimate s | Abs. error s | Error % | RIR T60 s | C50 dB | RIR DRR dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bench_03_car_interior_negctrl | 0.06 | 0.070 | 0.010 | 17.4 | 0.069 | 64.24 | 25.28 |
+| bench_03_car_interior_negctrl | 0.06 | 0.070 | 0.010 | 17.4 | 0.066 | 64.22 | 25.78 |
 
 | ID | Clips | Peak dBFS | Δ RMS dB | Rate OK | LSD dB | Env. r | Mod. ratio | STOI |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
-| bench_03 | 0 | -1.10 | -0.06 | yes | 0.71 | 0.999 | 1.00 | — |
+| bench_03 | 0 | -1.13 | -0.00 | yes | 0.75 | 1.000 | 1.00 | — |
 
 **Pass** for the near-dry car. The diagnostic threshold is RIR DRR ≥ 10 dB (reflected energy ≤ 10% of direct energy).
 
@@ -68,32 +68,32 @@ T60 MAE **0.010 s** · MAPE **17.4%** · mean LSD 0.71 dB · mean STOI —
 
 ### Development · 2 rooms
 
-T60 MAE **0.115 s** · MAPE **7.0%** · mean LSD 12.73 dB · mean STOI —
+T60 MAE **0.070 s** · MAPE **5.0%** · mean LSD 12.59 dB · mean STOI —
 
 | Room | Target s | Estimate s | Abs. error s | Error % | RIR T60 s | C50 dB | RIR DRR dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bench_14_concert_hall | 1.29 | 1.172 | 0.118 | 9.2 | 0.991 | 5.62 | 1.40 |
-| bench_18_concrete_stairwell | 2.29 | 2.401 | 0.111 | 4.9 | 2.173 | -0.08 | -3.28 |
+| bench_14_concert_hall | 1.29 | 1.175 | 0.115 | 8.9 | 0.994 | 5.99 | 1.12 |
+| bench_18_concrete_stairwell | 2.29 | 2.316 | 0.026 | 1.1 | 2.118 | 0.18 | -3.85 |
 
 | ID | Clips | Peak dBFS | Δ RMS dB | Rate OK | LSD dB | Env. r | Mod. ratio | STOI |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
-| bench_14 | 0 | -3.59 | 0.00 | yes | 11.10 | 0.829 | 0.68 | — |
-| bench_18 | 0 | -3.90 | -0.00 | yes | 14.37 | 0.713 | 0.54 | — |
+| bench_14 | 0 | -1.68 | 0.00 | yes | 11.01 | 0.820 | 0.67 | — |
+| bench_18 | 0 | -3.15 | -0.00 | yes | 14.17 | 0.685 | 0.53 | — |
 
 ### Held-out · 4 rooms
 
-T60 MAE **0.321 s** · MAPE **21.8%** · mean LSD 11.82 dB · mean STOI —
+T60 MAE **0.319 s** · MAPE **21.8%** · mean LSD 11.74 dB · mean STOI —
 
 | Room | Target s | Estimate s | Abs. error s | Error % | RIR T60 s | C50 dB | RIR DRR dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bench_15_gymnasium | 1.56 | 1.491 | 0.069 | 4.4 | 1.385 | 2.91 | -0.71 |
-| bench_16_atrium | 1.07 | 0.335 | 0.735 | 68.6 | 0.305 | 16.88 | 8.20 |
-| bench_19_parking_garage_stairwell | 2.89 | 2.845 | 0.045 | 1.5 | 2.382 | -0.72 | -4.16 |
-| bench_20_cavernous_dome | 3.41 | 2.976 | 0.434 | 12.7 | 2.404 | -0.76 | -4.40 |
+| bench_15_gymnasium | 1.56 | 1.491 | 0.069 | 4.4 | 1.381 | 3.14 | -1.19 |
+| bench_16_atrium | 1.07 | 0.335 | 0.735 | 68.6 | 0.307 | 18.56 | 8.58 |
+| bench_19_parking_garage_stairwell | 2.89 | 2.851 | 0.039 | 1.3 | 2.376 | -0.55 | -4.93 |
+| bench_20_cavernous_dome | 3.41 | 2.976 | 0.434 | 12.7 | 2.398 | -0.68 | -5.40 |
 
 | ID | Clips | Peak dBFS | Δ RMS dB | Rate OK | LSD dB | Env. r | Mod. ratio | STOI |
 |---|---:|---:|---:|---|---:|---:|---:|---:|
-| bench_15 | 0 | -3.59 | 0.00 | yes | 12.75 | 0.840 | 0.66 | — |
-| bench_16 | 0 | -1.13 | -0.85 | yes | 5.66 | 0.972 | 0.97 | — |
-| bench_19 | 0 | -4.33 | 0.00 | yes | 14.69 | 0.625 | 0.50 | — |
-| bench_20 | 0 | -4.59 | 0.00 | yes | 14.18 | 0.575 | 0.48 | — |
+| bench_15 | 0 | -1.62 | 0.00 | yes | 12.69 | 0.817 | 0.64 | — |
+| bench_16 | 0 | -1.10 | -0.01 | yes | 5.63 | 0.974 | 0.93 | — |
+| bench_19 | 0 | -4.17 | 0.00 | yes | 14.55 | 0.598 | 0.49 | — |
+| bench_20 | 0 | -4.86 | -0.00 | yes | 14.07 | 0.549 | 0.48 | — |
