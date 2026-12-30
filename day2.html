@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPPK EP01 · Room Reverb Transfer Review Report</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f8fa;color:#1f2328;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:36px 14px}
+main{max-width:1060px;margin:auto;background:white;border:1px solid #d0d7de;border-radius:9px;padding:36px 46px}
+h1,h2,h3{line-height:1.25;font-weight:600}
+h1,h2{border-bottom:1px solid #d8dee4;padding-bottom:10px}
+h1{margin:0}
+h2{margin-top:34px;font-size:1.45rem}
+nav,section{padding:16px;background:#f6f8fa;border:1px solid #d0d7de;border-radius:7px;margin:16px 0}
+nav a{display:inline-block;margin-right:16px;color:#0969da;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:.78rem;font-weight:500;color:#0969da;background:#ddf4ff;border:1px solid #b6e3ff;border-radius:12px;padding:1px 9px;margin-left:8px;vertical-align:middle}
+.meta{margin:6px 0 12px 0;color:#57606a;font-size:.92rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:#eff1f3;padding:1px 5px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:12px 0}
+td,th{padding:7px 10px;text-align:left;border:1px solid #d0d7de}
+th,tr:nth-child(even){background:#f6f8fa}
+tr{background:white}
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.players div{background:white;border:1px solid #d0d7de;border-radius:6px;padding:10px;font-size:.9rem}
+audio{display:block;width:100%;height:40px;margin-top:8px}
+video{display:block;width:100%;max-height:480px;border-radius:6px;background:#000;margin-top:10px}
+footer{color:#656d76;font-size:.9rem;margin-top:28px;border-top:1px solid #d8dee4;padding-top:14px}
+@media(max-width:800px){main{padding:20px}.players{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>KPPK EP01 · Room Reverb Transfer Report</h1>
+  <p class="meta">Full 27.92-minute vocal-region-aligned pipeline · Exact BG.wav mix reconstruction · 4-iteration engineering log</p>
+
+  <nav>
+    <a href="#video">1. 60s A/B Video Preview</a>
+    <a href="#story">2. How I Got Here (4 Iterations)</a>
+    <a href="#verification">3. Verification &amp; De-Metallicizing</a>
+    <a href="#excerpts">4. Audio Excerpts Across Episode</a>
+  </nav>
+
+  <h2 id="video">1. 60-Second A/B Comparison Video (Dry Dub vs. Reverb)</h2>
+  <p>Plays 10 seconds of the current dry dub followed immediately by 10 seconds of my reverb version at <code>04:13</code>, <code>11:11</code>, and <code>22:09</code>, mixed with <code>BG.wav</code> at exact loudness and sync.</p>
+  <section>
+    <video controls preload="metadata" src="day2_media/AB_preview_60s.mp4"></video>
+  </section>
+
+  <h2 id="story">2. How I Got to This Solution (4 Iterations)</h2>
+  <ol>
+    <li><strong>Iteration 1 · 296-Segment Baseline Audit:</strong> 124 of 296 lines are shorter than 1.5 s, and hard digital silence in the DX vocal stem (61.3% exact silence) tripped my near-dry guard on 83% of clips (median DRR 25.1 dB). Added a gate-aware dryness guard and local 8 s neighborhood pooling.</li>
+    <li><strong>Iteration 2 · Dry-Dub Negative Control Catch:</strong> Feeding the dry English dubs themselves as the reference returned almost the exact same ~0.13 s / 10.7 dB floor as the Hindi DX originals, proving stem separation erased most quiet tails on ~80% of lines. Recalibrated dry-stem flagging (<code>confidence &lt;= 0.35</code>), added an 8x-oversampled 2 ms look-ahead true-peak limiter (hot dubs losing &gt;1 dB dropped <code>130 &rarr; 4</code>), and added optional bounded mic-tone EQ.</li>
+    <li><strong>Iteration 3 · Full 28-Minute Vocal-Region-Aligned Pipeline:</strong> Energy VAD isolates <strong>285 vocal regions</strong> without cutting mid-sentence, pools ~8 s of nearby reference speech within scenes while breaking at <strong>62 silence pauses &gt;3 s</strong>, applies one consistent room per line, and overlap-adds decay tails directly onto the timeline (exact 73,867,676 stereo frames, 0 timing shift).</li>
+    <li><strong>Iteration 4 · Listening Pass &amp; De-Metallicizing Fix:</strong> My first video preview sounded slightly robotic. Measurement traced it to sparse early taps (51% of reverb energy in 12 samples) and bright 4–8 kHz wet treble (-1.2 dB). Replacing sparse taps with a dense early field, adding -3/-6/-9 dB treble damping at 4/8/16 kHz, and calibrating fallback DRR to 11 dB cut narrowband comb ripple in half (<code>29.9 dB &rarr; 15.4 dB</code>) and removed the robotic edge.</li>
+  </ol>
+
+  <h2 id="verification">3. Verification Tables</h2>
+
+  <h3>De-Metallicizing Measurements (Fallback Room, 64-Seed Average)</h3>
+  <table>
+    <thead><tr><th>Metric</th><th>Before Fix (Robotic)</th><th>After Fix (Final)</th></tr></thead>
+    <tbody>
+      <tr><td>Narrowband peak-to-notch comb ripple (200 Hz–8 kHz)</td><td>29.9 dB</td><td><strong>15.4 dB</strong></td></tr>
+      <tr><td>1/12-octave peak-to-notch</td><td>7.87 dB</td><td><strong>5.62 dB</strong></td></tr>
+      <tr><td>Reverb energy in top 12 samples (consonant ringing)</td><td>51%</td><td><strong>10%</strong></td></tr>
+      <tr><td>Reverb 4–8 kHz level vs. 500 Hz–2 kHz</td><td>-1.2 dB</td><td><strong>-5.6 dB</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Full 27.92-Minute Comparison MP4 vs. Current Dub</h3>
+  <p class="meta">Mix audit found <code>BG.wav</code> at -3.8 dB, per-line dialogue gains (-0.5 to +5.3 dB), and 72 s of original vocal inserts in <code>current_dub.mp4</code>. All were preserved cleanly (-30 dB dry reconstruction error).</p>
+  <table>
+    <thead><tr><th>Check</th><th>Current Dub</th><th>Comparison Video</th></tr></thead>
+    <tbody>
+      <tr><td>Video stream (41,875 frames, 1675.000 s)</td><td>Source</td><td><strong>Identical MD5 (lossless copy)</strong></td></tr>
+      <tr><td>Audio sync (56 windows across episode)</td><td>Reference</td><td><strong>0.018 ms max lag, zero drift</strong></td></tr>
+      <tr><td>Integrated loudness / RMS</td><td>-19.6 LUFS / -23.73 dB</td><td><strong>-19.6 LUFS / -23.74 dB</strong></td></tr>
+      <tr><td>True peak / Clipped samples</td><td>-3.0 dBTP</td><td><strong>-1.4 dBTP / 0 clipped</strong></td></tr>
+      <tr><td>Automated test suite</td><td>—</td><td><strong>19 / 19 tests passing</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="excerpts">4. Audio Excerpts Across the 28-Minute Episode</h2>
+  <p>Vocal-only A/B/C slices (Original DX vs. Dry Dub vs. Final Reverb Output). Playing one clip pauses all others.</p>
+  
+<section>
+  <h3>Excerpt 01 · Timestamp <code>01:23</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_01_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_01_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_01_rev.mp3"></audio></div>
+  </div>
+</section>
+<section>
+  <h3>Excerpt 04 · Timestamp <code>07:12</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_04_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_04_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_04_rev.mp3"></audio></div>
+  </div>
+</section>
+<section>
+  <h3>Excerpt 07 · Timestamp <code>12:32</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_07_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_07_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_07_rev.mp3"></audio></div>
+  </div>
+</section>
+<section>
+  <h3>Excerpt 10 · Timestamp <code>17:33</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_10_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_10_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_10_rev.mp3"></audio></div>
+  </div>
+</section>
+<section>
+  <h3>Excerpt 13 · Timestamp <code>23:07</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_13_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_13_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_13_rev.mp3"></audio></div>
+  </div>
+</section>
+<section>
+  <h3>Excerpt 15 · Timestamp <code>26:49</code> <span class="tag">10 s full-track slice</span></h3>
+  <div class="players">
+    <div><strong>1. Original Hindi DX (Reference)</strong><audio controls preload="none" src="day2_media/audio/ex_15_orig.mp3"></audio></div>
+    <div><strong>2. Dry English Dub (Source)</strong><audio controls preload="none" src="day2_media/audio/ex_15_dry.mp3"></audio></div>
+    <div><strong>3. Processed Reverb Output</strong><audio controls preload="none" src="day2_media/audio/ex_15_rev.mp3"></audio></div>
+  </div>
+</section>
+
+  <footer>Day 2 Report · KPPK EP01 Full-Track Room Reverb Transfer · <a href="index.html">Back to Stage 1–3 Report</a></footer>
+</main>
+<script>
+document.addEventListener('play', e => {
+  for (const el of document.querySelectorAll('audio,video')) {
+    if (el !== e.target) el.pause();
+  }
+}, true);
+</script>
+</body>
+</html>
